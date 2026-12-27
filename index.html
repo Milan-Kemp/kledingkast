@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kledingkast</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="wardrobe.js" defer></script>
+  <script src="storage.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Grain for the heat card -->
+  <svg class="defs" aria-hidden="true">
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </svg>
+
+  <main>
+    <div class="card heat">
+      <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+      <h1>Mijn kast</h1>
+      <div id="total" class="big">–</div>
+      <div id="total-text"></div>
+      <div class="actions">
+        <button id="add" type="button" class="primary">Foto's toevoegen</button>
+        <button id="sort" type="button" hidden></button>
+      </div>
+      <input id="photos" type="file" accept="image/*" multiple hidden>
+    </div>
+
+    <p id="status" class="card" role="status" hidden></p>
+    <p id="error" class="card form-error" role="alert" hidden></p>
+
+    <div id="filters" class="card" hidden>
+      <h2>Filteren</h2>
+      <div id="kinds" class="actions"></div>
+      <div class="selects">
+        <label>Kleur <select id="filter-color"></select></label>
+        <label>Seizoen <select id="filter-season"></select></label>
+        <label>Merk <select id="filter-brand"></select></label>
+      </div>
+    </div>
+
+    <ul id="grid"></ul>
+    <p id="empty" class="card muted" hidden></p>
+
+    <div class="card">
+      <h2>Reservekopie</h2>
+      <p class="muted">Je kast staat alleen in deze browser op dit apparaat. Wis je de browsergegevens, dan is hij weg. Met een reservekopie zet je hem terug of neem je hem mee naar een ander apparaat.</p>
+      <div class="actions">
+        <button id="export" type="button">Kopie downloaden</button>
+        <button id="import" type="button">Kopie terugzetten</button>
+      </div>
+      <input id="backup" type="file" accept=".json" hidden>
+    </div>
+  </main>
+
+  <dialog id="dialog" class="card" aria-labelledby="dialog-title">
+    <form id="form">
+      <h2 id="dialog-title"></h2>
+      <img id="preview" alt="">
+      <label>Soort <select name="kind" required></select></label>
+      <label>Kleur <select name="color"></select></label>
+      <label>Seizoen <select name="season"></select></label>
+      <label>Merk <input name="brand" maxlength="100" list="brands" autocomplete="off"></label>
+      <datalist id="brands"></datalist>
+      <label>Notitie <textarea name="note" rows="2" maxlength="1000"></textarea></label>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="primary">Opslaan</button>
+        <button id="cancel" type="button">Annuleren</button>
+        <button id="delete" type="button" class="danger">Verwijderen</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
