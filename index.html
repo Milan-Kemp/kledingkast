@@ -10,6 +10,7 @@
   <script src="storage.js" defer></script>
   <script src="app.js" defer></script>
   <script src="outfits.js" defer></script>
+  <script src="overview.js" defer></script>
 </head>
 <body>
   <!-- Grain for the heat card -->
@@ -23,6 +24,7 @@
   <nav aria-label="Schermen">
     <a id="link-wardrobe" href="#kast">Kast</a>
     <a id="link-outfits" href="#setjes">Setjes</a>
+    <a id="link-overview" href="#overzicht">Overzicht</a>
   </nav>
 
   <main>
@@ -71,6 +73,30 @@
       <p id="outfit-empty" class="card muted" hidden></p>
     </section>
 
+    <section id="tab-overview" hidden>
+      <div class="card heat">
+        <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+        <h1>Overzicht</h1>
+        <div id="worn-total" class="big">–</div>
+        <div id="worn-text"></div>
+      </div>
+      <p id="worn-empty" class="card muted" hidden>Open een setje of kledingstuk en klik op Gedragen. Dan houdt je kast hier bij wat je draagt.</p>
+      <div id="favorites-card" class="card" hidden>
+        <h2>Meest gedragen</h2>
+        <ul id="favorites" class="rows"></ul>
+      </div>
+      <div class="card">
+        <h2>Lang niet gedragen</h2>
+        <ul id="idle" class="rows"></ul>
+        <p id="idle-empty" class="muted" hidden>Niets hangt hier langer dan een maand ongedragen.</p>
+      </div>
+      <div class="card">
+        <h2>Misschien verkopen</h2>
+        <ul id="sell" class="rows"></ul>
+        <p id="sell-empty" class="muted" hidden>Nog niets. Hier komt wat je een half jaar niet draagt, of een jaar bij zomer- en winterkleding. Vink bij een kledingstuk "Draag ik bijna nooit" aan om het er meteen op te zetten.</p>
+      </div>
+    </section>
+
     <div class="card">
       <h2>Reservekopie</h2>
       <p class="muted">Je kast staat alleen in deze browser op dit apparaat. Wis je de browsergegevens, dan is hij weg. Met een reservekopie zet je hem terug of neem je hem mee naar een ander apparaat.</p>
@@ -89,12 +115,19 @@
       <label id="original" class="check" hidden><input name="showOriginal" type="checkbox"> Originele foto tonen</label>
       <p id="guessed" class="muted" hidden>Dit is automatisch ingevuld. Klopt het?</p>
       <p id="in-outfits" class="muted" hidden></p>
+      <div id="item-wear" class="wear">
+        <p class="wear-text muted" aria-live="polite"></p>
+        <label>Dag <input type="date"></label>
+        <button type="button">Gedragen</button>
+        <p class="form-error" role="alert" hidden></p>
+      </div>
       <label>Soort <select name="kind" required></select></label>
       <label>Kleur <select name="color"></select></label>
       <label>Seizoen <select name="season"></select></label>
       <label>Merk <input name="brand" maxlength="100" list="brands" autocomplete="off"></label>
       <datalist id="brands"></datalist>
       <label>Notitie <textarea name="note" rows="2" maxlength="1000"></textarea></label>
+      <label class="check"><input name="rarely" type="checkbox"> Draag ik bijna nooit</label>
       <p id="form-error" class="form-error" role="alert" hidden></p>
       <div class="actions">
         <button type="submit" class="primary">Opslaan</button>
@@ -108,6 +141,12 @@
     <form id="outfit-form">
       <h2 id="outfit-title"></h2>
       <div id="outfit-preview" class="muted"></div>
+      <div id="outfit-wear" class="wear">
+        <p class="wear-text muted" aria-live="polite"></p>
+        <label>Dag <input type="date"></label>
+        <button type="button">Gedragen</button>
+        <p class="form-error" role="alert" hidden></p>
+      </div>
       <div id="picker"></div>
       <label>Naam <input name="name" maxlength="60" required autocomplete="off"></label>
       <p id="outfit-error" class="form-error" role="alert" hidden></p>

@@ -8,16 +8,6 @@ let pieces = []; // the clothes chosen in the dialog
 const findPieces = (outfit) => outfit.items.map((id) => items.find((item) => item.id === id)).filter(Boolean);
 const outfitWord = (count) => (count === 1 ? "setje" : "setjes");
 
-function showTab() {
-  const onOutfits = location.hash === "#setjes";
-  byId("tab-wardrobe").hidden = onOutfits;
-  byId("tab-outfits").hidden = !onOutfits;
-  byId(onOutfits ? "link-outfits" : "link-wardrobe").setAttribute("aria-current", "page");
-  byId(onOutfits ? "link-wardrobe" : "link-outfits").removeAttribute("aria-current");
-}
-addEventListener("hashchange", showTab);
-showTab();
-
 // The clothes of one outfit, arranged as you wear them
 function outfitView(clothes) {
   const view = document.createElement("div");
@@ -74,6 +64,8 @@ function openOutfit(outfit) {
   byId("outfit-title").textContent = outfit ? "Setje wijzigen" : "Setje maken";
   byId("outfit-delete").hidden = !outfit;
   byId("outfit-error").hidden = true;
+  byId("outfit-wear").hidden = !outfit;
+  outfitWear.open();
   renderMaker();
   byId("outfit-dialog").showModal();
 }
@@ -111,6 +103,7 @@ function choiceButton(item) {
 }
 
 function showPieces() {
+  outfitWear.show();
   byId("outfit-preview").replaceChildren(pieces.length ? outfitView(pieces) : "Kies je kleding.");
   for (const button of byId("picker").querySelectorAll("button")) {
     button.setAttribute("aria-pressed", pieces.some((piece) => piece.id === button.dataset.id));

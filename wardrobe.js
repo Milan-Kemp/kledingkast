@@ -90,6 +90,38 @@ function outfitsWith(outfits, itemId) {
   return [];
 }
 
+/* Wearing. Days are written as 2027-01-31, so alphabetical order is also the order in time. */
+
+const wornDates = (item) => item.worn ?? []; // missing in clothes from before this existed
+const lastWorn = (item) => wornDates(item).at(-1) ?? "";
+const changeWorn = (dates, date, worn) =>
+  worn ? [...new Set([...dates, date])].sort() : dates.filter((other) => other !== date);
+const formatDate = (date) =>
+  new Date(date).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+// How many days ago you last wore it, or added it when you never wore it
+function idleDays(item, today) {
+  const since = lastWorn(item) || new Date(item.added).toLocaleDateString("sv-SE");
+  return Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000);
+}
+
+// Why you might sell it, or "" to keep it. Summer and winter clothes get a full year.
+function sellReason(item, today) {
+  if (item.rarely) return "Je draagt dit bijna nooit.";
+  const allYear = item.season === ALL_YEAR;
+  if (idleDays(item, today) < (allYear ? 182 : 365)) return "";
+  const period = allYear ? "Al een half jaar" : "Al een jaar";
+  return lastWorn(item)
+    ? `${period} niet gedragen, laatst op ${formatDate(lastWorn(item))}.`
+    : `${period} in je kast en nog niet gedragen.`;
+}
+
+// Oefening voor Milan: geef de vijf meest gedragen kledingstukken terug, het meest gedragen stuk eerst.
+// Wat nooit gedragen is, hoort er niet bij. wornDates(item).length is het aantal keer. Test met: node --test
+function mostWorn(items) {
+  return [];
+}
+
 function checkBackupOutfit(outfit) {
   const good =
     outfit !== null &&
@@ -103,6 +135,7 @@ function checkBackupOutfit(outfit) {
   return { id, name, items, added };
 }
 
+const isDay = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
 const isPhoto = (text) => /^data:image\/(jpeg|png|webp);base64,/.test(text);
 
 function checkBackupItem(item) {
@@ -114,10 +147,15 @@ function checkBackupItem(item) {
     ["", ...COLORS].includes(item.color) &&
     SEASONS.includes(item.season) &&
     [item.brand, item.note].every((text) => typeof text === "string") &&
+    (item.worn === undefined || (Array.isArray(item.worn) && item.worn.every(isDay))) && // missing in older copies
     Number.isFinite(item.added);
   if (!valid) throw new Error("Dit is geen geldige reservekopie.");
   const { id, photo, cutout, kind, color, season, brand, note, added } = item;
-  return { id, photo, cutout, showOriginal: item.showOriginal === true, kind, color, season, brand, note, added };
+  const worn = [...new Set(wornDates(item))].sort();
+  return {
+    id, photo, cutout, showOriginal: item.showOriginal === true, kind, color, season, brand, note, added,
+    worn, rarely: item.rarely === true,
+  };
 }
 
-if (typeof module !== "undefined") module.exports = { matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };
+if (typeof module !== "undefined") module.exports = { changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };

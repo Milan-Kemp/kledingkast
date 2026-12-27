@@ -8,6 +8,18 @@ let items = [];
 let editing = null;
 let analyzing = false;
 
+const TABS = { "#kast": "wardrobe", "#setjes": "outfits", "#overzicht": "overview" };
+function showTab() {
+  const current = TABS[location.hash] ?? "wardrobe";
+  for (const name of Object.values(TABS)) {
+    byId(`tab-${name}`).hidden = name !== current;
+    if (name === current) byId(`link-${name}`).setAttribute("aria-current", "page");
+    else byId(`link-${name}`).removeAttribute("aria-current");
+  }
+}
+addEventListener("hashchange", showTab);
+showTab();
+
 // Runs an action and shows the message in errorElement when it fails
 async function attempt(errorElement, message, action) {
   errorElement.hidden = true;
@@ -92,6 +104,7 @@ function render() {
     ? "Niets gevonden. Kies een ander filter."
     : "Je kast is nog leeg. Voeg foto's toe, één foto per kledingstuk.";
   renderOutfits();
+  renderOverview();
 }
 
 function kindButton(text, kind) {
@@ -255,6 +268,9 @@ function openItem(item) {
   byId("guessed").hidden = Boolean(item.kind) || !(kind || color);
   form.elements.showOriginal.checked = Boolean(item.showOriginal);
   byId("original").hidden = !item.cutout;
+  form.elements.rarely.checked = Boolean(item.rarely);
+  byId("item-wear").hidden = !item.kind;
+  itemWear.open();
   byId("preview").src = photoUrl(item);
   const count = outfitsWith(outfits, item.id).length;
   byId("in-outfits").textContent = `Zit in ${count} ${outfitWord(count)}.`;
@@ -283,7 +299,8 @@ form.addEventListener("submit", (event) => {
     const wasUnsorted = !editing.kind;
     const { kind, color, season, brand, note } = Object.fromEntries(new FormData(form));
     const showOriginal = form.elements.showOriginal.checked;
-    await updateItem(editing.id, { kind, color, season, brand: brand.trim(), note: note.trim(), showOriginal });
+    const rarely = form.elements.rarely.checked;
+    await updateItem(editing.id, { kind, color, season, brand: brand.trim(), note: note.trim(), showOriginal, rarely });
     await loadItems();
     if (wasUnsorted) sortNext();
     else byId("dialog").close();
@@ -355,4 +372,4 @@ byId("backup").addEventListener("change", (event) => {
 });
 
 const attemptLoad = () => attempt(byId("error"), "Je kast laden lukt niet. Sluit andere tabbladen met deze site en ververs de pagina. In een privévenster werkt opslaan soms niet.", loadItems);
-addEventListener("DOMContentLoaded", attemptLoad); // when outfits.js is there too
+addEventListener("DOMContentLoaded", attemptLoad); // when the other scripts are there too

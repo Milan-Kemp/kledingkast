@@ -145,7 +145,7 @@ button:disabled { opacity: .6; cursor: default; }
   #outfit-form { grid-template-columns: 280px minmax(0, 1fr); }
   #outfit-form > * { grid-column: 2; }
   #outfit-title { grid-column: 1 / -1; }
-  #outfit-preview { grid-area: 2 / 1 / span 4; align-self: start; height: auto; aspect-ratio: 3 / 4; }
+  #outfit-preview { grid-area: 2 / 1 / span 5; align-self: start; height: auto; aspect-ratio: 3 / 4; }
   #outfit-preview .outfit { width: 100%; height: auto; }
 }
 #picker { display: grid; gap: 12px; min-width: 0; }
@@ -154,3 +154,14 @@ button:disabled { opacity: .6; cursor: default; }
 .choices button { flex: none; width: 84px; height: 84px; padding: 6px; border-radius: 12px; background: var(--bg); }
 .choices button[aria-pressed="true"] { border-color: var(--blue); background: var(--bg); box-shadow: 0 0 0 2px var(--blue); }
 .choices img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* Wearing and the overview */
+.wear { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.wear p { flex-basis: 100%; margin: 0; }
+.wear label { flex: 0 1 170px; }
+.wear button { min-height: 38px; }
+.rows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rows button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: 12px; background: var(--bg); text-align: left; }
+.rows img { flex: none; width: 52px; height: 52px; object-fit: contain; }
+.rows span { min-width: 0; overflow-wrap: anywhere; }
+.rows strong, .rows .muted { display: block; font-weight: 400; }

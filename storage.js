@@ -28,6 +28,10 @@ async function store(names, mode, action) {
 
 const readItems = () => store(["items"], "readonly", (items) => items.getAll());
 const saveItem = (item) => store(["items"], "readwrite", (items) => items.put(item));
+const saveItems = (list) =>
+  store(["items"], "readwrite", (items) => {
+    for (const item of list) items.put(item);
+  });
 
 const readOutfits = () => store(["outfits"], "readonly", (outfits) => outfits.getAll());
 const saveOutfit = (outfit) => store(["outfits"], "readwrite", (outfits) => outfits.put(outfit));
