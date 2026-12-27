@@ -77,6 +77,32 @@ function garmentColor(pixels) {
 }
 
 // Keeps only the fields we know from a backup file; anyone can edit such a file
+// Puts a piece in an outfit, or takes it out again. One piece per kind, but as many accessories as you like.
+function togglePiece(pieces, item) {
+  if (pieces.some((piece) => piece.id === item.id)) return pieces.filter((piece) => piece.id !== item.id);
+  const stay = item.kind === "accessoire" ? pieces : pieces.filter((piece) => piece.kind !== item.kind);
+  return [...stay, item];
+}
+
+// Oefening voor Milan: geef alle setjes terug waar dit kledingstuk in zit. Test met: node --test
+// Een setje ziet er zo uit: { id: "s1", name: "Werk", items: ["id van een broek", "id van een trui"] }
+function outfitsWith(outfits, itemId) {
+  return [];
+}
+
+function checkBackupOutfit(outfit) {
+  const good =
+    outfit !== null &&
+    typeof outfit === "object" &&
+    [outfit.id, outfit.name].every((value) => typeof value === "string" && value) &&
+    Array.isArray(outfit.items) &&
+    outfit.items.every((id) => typeof id === "string") &&
+    Number.isFinite(outfit.added);
+  if (!good) throw new Error("not a backup of this wardrobe");
+  const { id, name, items, added } = outfit;
+  return { id, name, items, added };
+}
+
 const isPhoto = (text) => /^data:image\/(jpeg|png|webp);base64,/.test(text);
 
 function checkBackupItem(item) {
@@ -94,4 +120,4 @@ function checkBackupItem(item) {
   return { id, photo, cutout, showOriginal: item.showOriginal === true, kind, color, season, brand, note, added };
 }
 
-if (typeof module !== "undefined") module.exports = { matches, checkBackupItem, countText, pickKind, colorName, garmentColor };
+if (typeof module !== "undefined") module.exports = { matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };

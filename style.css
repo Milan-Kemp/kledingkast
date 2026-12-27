@@ -116,9 +116,41 @@ button:disabled { opacity: .6; cursor: default; }
 /* Wardrobe */
 .heat .actions { margin-top: 12px; }
 .selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
-#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
-#grid button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 8px; border-radius: 18px; text-align: left; }
-#grid img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 8px; border-radius: 12px; background: var(--bg); object-fit: contain; }
-#grid span { overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.grid button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 8px; border-radius: 18px; text-align: left; }
+.grid button > img { display: block; width: 100%; aspect-ratio: 1; margin-bottom: 8px; border-radius: 12px; background: var(--bg); object-fit: contain; }
+.grid span { overflow-wrap: anywhere; }
 #preview { width: 100%; max-height: 24vh; border-radius: 12px; background: var(--bg); object-fit: contain; }
 #export, #import { margin-top: 12px; }
+
+/* Outfits */
+#outfit-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.outfit { position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; background: var(--bg); }
+#outfit-grid .outfit { margin-bottom: 8px; }
+.outfit-body, .outfit-accessoire { position: absolute; inset: 5%; display: flex; flex-direction: column; gap: 2%; }
+.outfit-body:not(:last-child) { right: 29%; } /* room for the accessories */
+.outfit-accessoire { left: 74%; justify-content: center; }
+.outfit-body > div { display: flex; flex: 4 1 0; justify-content: center; min-height: 0; }
+.outfit-body > .outfit-schoenen { flex-grow: 1.6; }
+.outfit img { flex: 1 1 0; min-width: 0; min-height: 0; object-fit: contain; }
+.outfit-body img { height: 100%; }
+.outfit-body img + img { margin-left: -12%; } /* a jacket and a sweater overlap a little */
+.outfit-accessoire img { width: 100%; max-height: 28%; }
+
+#outfit-dialog { width: min(760px, calc(100% - 24px)); }
+#outfit-form { grid-template-columns: minmax(0, 1fr); }
+#outfit-preview { position: sticky; top: 0; z-index: 1; display: grid; place-items: center; height: 32vh; border-radius: 12px; background: var(--bg); box-shadow: 0 -14px 0 2px var(--card); }
+#outfit-preview .outfit { width: auto; height: 32vh; }
+@media (min-width: 700px) {
+  #outfit-form { grid-template-columns: 280px minmax(0, 1fr); }
+  #outfit-form > * { grid-column: 2; }
+  #outfit-title { grid-column: 1 / -1; }
+  #outfit-preview { grid-area: 2 / 1 / span 4; align-self: start; height: auto; aspect-ratio: 3 / 4; }
+  #outfit-preview .outfit { width: 100%; height: auto; }
+}
+#picker { display: grid; gap: 12px; min-width: 0; }
+#picker h3 { margin: 0 0 4px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.choices { display: flex; gap: 8px; padding: 3px; overflow-x: auto; }
+.choices button { flex: none; width: 84px; height: 84px; padding: 6px; border-radius: 12px; background: var(--bg); }
+.choices button[aria-pressed="true"] { border-color: var(--blue); background: var(--bg); box-shadow: 0 0 0 2px var(--blue); }
+.choices img { display: block; width: 100%; height: 100%; object-fit: contain; }

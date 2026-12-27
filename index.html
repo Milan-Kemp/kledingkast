@@ -9,6 +9,7 @@
   <script src="wardrobe.js" defer></script>
   <script src="storage.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="outfits.js" defer></script>
 </head>
 <body>
   <!-- Grain for the heat card -->
@@ -19,35 +20,56 @@
     </filter>
   </svg>
 
-  <main>
-    <div class="card heat">
-      <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
-      <h1>Mijn kast</h1>
-      <div id="total" class="big">–</div>
-      <div id="total-text"></div>
-      <div class="actions">
-        <button id="add" type="button" class="primary">Foto's toevoegen</button>
-        <button id="sort" type="button" hidden></button>
-        <button id="analyze" type="button" hidden></button>
-      </div>
-      <input id="photos" type="file" accept="image/*" multiple hidden>
-    </div>
+  <nav aria-label="Schermen">
+    <a id="link-wardrobe" href="#kast">Kast</a>
+    <a id="link-outfits" href="#setjes">Setjes</a>
+  </nav>
 
+  <main>
     <p id="status" class="card" role="status" hidden></p>
     <p id="error" class="card form-error" role="alert" hidden></p>
 
-    <div id="filters" class="card" hidden>
-      <h2>Filteren</h2>
-      <div id="kinds" class="actions"></div>
-      <div class="selects">
-        <label>Kleur <select id="filter-color"></select></label>
-        <label>Seizoen <select id="filter-season"></select></label>
-        <label>Merk <select id="filter-brand"></select></label>
+    <section id="tab-wardrobe">
+      <div class="card heat">
+        <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+        <h1>Mijn kast</h1>
+        <div id="total" class="big">–</div>
+        <div id="total-text"></div>
+        <div class="actions">
+          <button id="add" type="button" class="primary">Foto's toevoegen</button>
+          <button id="sort" type="button" hidden></button>
+          <button id="analyze" type="button" hidden></button>
+        </div>
+        <input id="photos" type="file" accept="image/*" multiple hidden>
       </div>
-    </div>
 
-    <ul id="grid"></ul>
-    <p id="empty" class="card muted" hidden></p>
+      <div id="filters" class="card" hidden>
+        <h2>Filteren</h2>
+        <div id="kinds" class="actions"></div>
+        <div class="selects">
+          <label>Kleur <select id="filter-color"></select></label>
+          <label>Seizoen <select id="filter-season"></select></label>
+          <label>Merk <select id="filter-brand"></select></label>
+        </div>
+      </div>
+
+      <ul id="grid" class="grid"></ul>
+      <p id="empty" class="card muted" hidden></p>
+    </section>
+
+    <section id="tab-outfits" hidden>
+      <div class="card heat">
+        <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+        <h1>Mijn setjes</h1>
+        <div id="outfit-total" class="big">–</div>
+        <div id="outfit-total-text"></div>
+        <div class="actions">
+          <button id="new-outfit" type="button" class="primary">Setje maken</button>
+        </div>
+      </div>
+      <ul id="outfit-grid" class="grid"></ul>
+      <p id="outfit-empty" class="card muted" hidden></p>
+    </section>
 
     <div class="card">
       <h2>Reservekopie</h2>
@@ -66,6 +88,7 @@
       <img id="preview" alt="">
       <label id="original" class="check" hidden><input name="showOriginal" type="checkbox"> Originele foto tonen</label>
       <p id="guessed" class="muted" hidden>Dit is automatisch ingevuld. Klopt het?</p>
+      <p id="in-outfits" class="muted" hidden></p>
       <label>Soort <select name="kind" required></select></label>
       <label>Kleur <select name="color"></select></label>
       <label>Seizoen <select name="season"></select></label>
@@ -77,6 +100,21 @@
         <button type="submit" class="primary">Opslaan</button>
         <button id="cancel" type="button">Annuleren</button>
         <button id="delete" type="button" class="danger">Verwijderen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="outfit-dialog" class="card" aria-labelledby="outfit-title">
+    <form id="outfit-form">
+      <h2 id="outfit-title"></h2>
+      <div id="outfit-preview" class="muted"></div>
+      <div id="picker"></div>
+      <label>Naam <input name="name" maxlength="60" required autocomplete="off"></label>
+      <p id="outfit-error" class="form-error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit" class="primary">Opslaan</button>
+        <button id="outfit-cancel" type="button">Annuleren</button>
+        <button id="outfit-delete" type="button" class="danger">Verwijderen</button>
       </div>
     </form>
   </dialog>

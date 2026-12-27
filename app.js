@@ -47,7 +47,9 @@ const waiting = () => items.filter((item) => item.cutout === undefined); // null
 async function loadItems() {
   for (const url of photoUrls.values()) URL.revokeObjectURL(url);
   photoUrls.clear();
-  items = (await readItems()).sort((a, b) => b.added - a.added);
+  const newestFirst = (a, b) => b.added - a.added;
+  items = (await readItems()).sort(newestFirst);
+  outfits = (await readOutfits()).sort(newestFirst);
   render();
 }
 
@@ -89,6 +91,7 @@ function render() {
   byId("empty").textContent = items.length
     ? "Niets gevonden. Kies een ander filter."
     : "Je kast is nog leeg. Voeg foto's toe, één foto per kledingstuk.";
+  renderOutfits();
 }
 
 function kindButton(text, kind) {
@@ -174,7 +177,7 @@ byId("photos").addEventListener("change", async (event) => {
   if (!byId("error").hidden) showStatus("");
   await attemptLoad(); // also after an error, so you see what is saved
   if (wantsAnalysis()) await analyzeWaiting();
-  if (!byId("dialog").open) sortNext();
+  if (!document.querySelector("dialog[open]")) sortNext();
 });
 
 /* Cutting out the background, and guessing kind and color */
@@ -253,6 +256,9 @@ function openItem(item) {
   form.elements.showOriginal.checked = Boolean(item.showOriginal);
   byId("original").hidden = !item.cutout;
   byId("preview").src = photoUrl(item);
+  const count = outfitsWith(outfits, item.id).length;
+  byId("in-outfits").textContent = `Zit in ${count} ${outfitWord(count)}.`;
+  byId("in-outfits").hidden = count === 0;
   byId("dialog-title").textContent = item.kind ? "Kledingstuk wijzigen" : `Nog ${unsorted().length} in te delen`;
   byId("form-error").hidden = true;
   if (!byId("dialog").open) byId("dialog").showModal();
@@ -285,9 +291,16 @@ form.addEventListener("submit", (event) => {
 });
 
 byId("delete").addEventListener("click", () => {
-  if (!confirm("Dit kledingstuk verwijderen? Dit kun je niet ongedaan maken.")) return;
+  const count = outfitsWith(outfits, editing.id).length;
+  const consequence = count
+    ? `Het zit in ${count} ${outfitWord(count)} en verdwijnt daar ook uit.`
+    : "Zit het in een setje, dan verdwijnt het daar ook uit.";
+  if (!confirm(`Dit kledingstuk verwijderen? ${consequence} Dit kun je niet ongedaan maken.`)) return;
   attempt(byId("form-error"), "Verwijderen lukt niet.", async () => {
-    await deleteItem(editing.id);
+    const changed = outfits
+      .map((outfit) => ({ ...outfit, items: outfit.items.filter((id) => id !== editing.id) }))
+      .filter((outfit, i) => outfit.items.length < outfits[i].items.length);
+    await deleteItem(editing.id, changed);
     byId("dialog").close();
     await loadItems();
   });
@@ -310,7 +323,7 @@ byId("export").addEventListener("click", () =>
       copies.push({ ...item, photo: await toDataUrl(item.photo), cutout: item.cutout && (await toDataUrl(item.cutout)) });
     }
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([JSON.stringify({ items: copies })], { type: "application/json" }));
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ items: copies, outfits })], { type: "application/json" }));
     link.download = `kledingkast-${new Date().toLocaleDateString("sv-SE")}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
@@ -324,17 +337,22 @@ byId("backup").addEventListener("change", (event) => {
   if (!file) return;
   showStatus("");
   attempt(byId("error"), "Terugzetten lukt niet. Kies een bestand dat je hier hebt gedownload.", async () => {
-    const copies = JSON.parse(await file.text()).items.map(checkBackupItem); // check everything before saving anything
+    const backup = JSON.parse(await file.text());
+    // Check everything before saving anything. Copies from before the outfits have none.
+    const copies = backup.items.map(checkBackupItem);
+    const outfitCopies = (backup.outfits ?? []).map(checkBackupOutfit);
     // What is already here stays as it is, because it may be newer than the copy
     const missing = copies.filter((copy) => !items.some((item) => item.id === copy.id));
     const toBlob = async (url) => (await fetch(url)).blob();
     for (const copy of missing) {
       await saveItem({ ...copy, photo: await toBlob(copy.photo), cutout: copy.cutout && (await toBlob(copy.cutout)) });
     }
+    const missingOutfits = outfitCopies.filter((copy) => !outfits.some((outfit) => outfit.id === copy.id));
+    for (const copy of missingOutfits) await saveOutfit(copy);
     await loadItems();
-    showStatus(`${missing.length} teruggezet, ${copies.length - missing.length} had je al.`);
+    showStatus(`Teruggezet: kledingstukken ${missing.length}, setjes ${missingOutfits.length}. Wat je al had, is niet veranderd.`);
   });
 });
 
-const attemptLoad = () => attempt(byId("error"), "Je kast laden lukt niet. In een privévenster werkt opslaan soms niet.", loadItems);
-attemptLoad();
+const attemptLoad = () => attempt(byId("error"), "Je kast laden lukt niet. Sluit andere tabbladen met deze site en ververs de pagina. In een privévenster werkt opslaan soms niet.", loadItems);
+addEventListener("DOMContentLoaded", attemptLoad); // when outfits.js is there too
