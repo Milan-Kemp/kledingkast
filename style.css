@@ -154,6 +154,7 @@ button:disabled { opacity: .6; cursor: default; }
 .choices button { flex: none; width: 84px; height: 84px; padding: 6px; border-radius: 12px; background: var(--bg); }
 .choices button[aria-pressed="true"] { border-color: var(--blue); background: var(--bg); box-shadow: 0 0 0 2px var(--blue); }
 .choices img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#suggestion p { margin-top: 8px; }
 
 /* Wearing and the overview */
 .wear { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }

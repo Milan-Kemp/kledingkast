@@ -66,6 +66,8 @@ function openOutfit(outfit) {
   byId("outfit-error").hidden = true;
   byId("outfit-wear").hidden = !outfit;
   outfitWear.open();
+  byId("suggestion").hidden = Boolean(outfit);
+  byId("reasons").textContent = "";
   renderMaker();
   byId("outfit-dialog").showModal();
 }
@@ -97,6 +99,7 @@ function choiceButton(item) {
   button.querySelector("img").src = photoUrl(item);
   button.addEventListener("click", () => {
     pieces = togglePiece(pieces, item);
+    byId("reasons").textContent = ""; // the explanation was about the other clothes
     showPieces();
   });
   return button;
@@ -110,6 +113,20 @@ function showPieces() {
   }
 }
 
+byId("suggest").addEventListener("click", () => {
+  const season = seasonOf(new Date().getMonth() + 1);
+  const isSame = (outfit) => outfit.length === pieces.length && outfit.every((item) => pieces.some(({ id }) => id === item.id));
+  let outfit = suggestOutfit(items, season, today());
+  for (let i = 0; outfit && isSame(outfit) && i < 30; i++) outfit = suggestOutfit(items, season, today());
+  if (!outfit) {
+    byId("reasons").textContent = "Ik vind geen passend setje. Je hebt minstens een top of trui en een broek nodig, met hooguit één opvallende kleur.";
+    return;
+  }
+  const again = isSame(outfit) ? "Ik vind geen andere combinatie. " : "";
+  pieces = outfit;
+  byId("reasons").textContent = again + explainOutfit(outfit, season, today());
+  showPieces();
+});
 byId("new-outfit").addEventListener("click", () => openOutfit(null));
 byId("outfit-cancel").addEventListener("click", () => byId("outfit-dialog").close());
 

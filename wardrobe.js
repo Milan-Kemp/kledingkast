@@ -122,6 +122,70 @@ function mostWorn(items) {
   return [];
 }
 
+/* Suggesting an outfit, with fixed rules */
+
+const CALM_COLORS = ["zwart", "wit", "grijs", "beige", "bruin", "blauw"]; // go with everything
+const isLoud = (item) => item.color !== "" && !CALM_COLORS.includes(item.color);
+
+// Oefening voor Milan: maand 10 tot en met 12 en 1 tot en met 3 is "winter", de rest is "zomer". Test met: node --test
+function seasonOf(month) {
+  return "";
+}
+
+// Takes one item from every list, with at most one loud color. Goes back a step when it gets stuck.
+function combine(lists, chosen = []) {
+  if (!lists.length) return chosen;
+  for (const item of lists[0]) {
+    if (isLoud(item) && chosen.some(isLoud)) continue;
+    const outfit = combine(lists.slice(1), [...chosen, item]);
+    if (outfit) return outfit;
+  }
+  return null;
+}
+
+// Returns the clothes for one outfit, or null when nothing fits. season "" means: any season.
+function suggestOutfit(items, season, today, random = Math.random) {
+  const fits = items.filter((item) => !item.rarely && (!season || [season, ALL_YEAR].includes(item.season)));
+  const ofKind = (...kinds) => fits.filter((item) => kinds.includes(item.kind));
+  const tops = ofKind("top");
+  const upper = season === "zomer" && tops.length ? tops : ofKind("top", "trui");
+  const pants = ofKind("broek");
+  if (!upper.length || !pants.length) return null;
+
+  // Random order, but the longer something was not worn, the better its chance to be first
+  const shuffle = (list) =>
+    list
+      .map((item) => [item, random() ** (1 / (Math.max(0, idleDays(item, today)) + 1))])
+      .sort((a, b) => b[1] - a[1])
+      .map(([item]) => item);
+  const lists = [upper, pants, ofKind("schoenen"), season === "winter" ? ofKind("jas") : []];
+  return combine(lists.filter((list) => list.length).map(shuffle));
+}
+
+// Explains a suggestion, only with things that are true for these clothes
+function explainOutfit(pieces, season, today) {
+  const reasons = [];
+  const unknown = pieces.filter((item) => !item.color).map((item) => `de ${item.kind}`);
+  const loud = pieces.find(isLoud);
+  if (unknown.length) reasons.push(`Kijk zelf even naar de kleuren, want bij ${unknown.join(" en ")} is er geen ingevuld.`);
+  else if (!loud) reasons.push("Alleen rustige kleuren, die passen bij elkaar.");
+  else if (loud.color === "meerdere kleuren") reasons.push(`Alleen de ${loud.kind} valt op, de rest is rustig.`);
+  else reasons.push(`${loud.color[0].toUpperCase()}${loud.color.slice(1)} is de enige opvallende kleur, de rest is rustig.`);
+
+  if (season === "winter" && pieces.some((item) => item.kind === "jas")) reasons.push("Het is een koude maand, dus er zit een jas bij.");
+  else if (season === "winter") reasons.push("Het is een koude maand, dus geen zomerkleding.");
+  else if (season === "zomer") reasons.push("Het is een warme maand, dus geen winterkleding.");
+
+  const longest = pieces.reduce((a, b) => (idleDays(b, today) > idleDays(a, today) ? b : a));
+  const days = idleDays(longest, today);
+  if (days >= 14) {
+    reasons.push(lastWorn(longest)
+      ? `De ${longest.kind} droeg je al ${days} dagen niet.`
+      : `De ${longest.kind} heb je nog nooit als gedragen aangeklikt.`);
+  }
+  return reasons.join(" ");
+}
+
 function checkBackupOutfit(outfit) {
   const good =
     outfit !== null &&
@@ -158,4 +222,4 @@ function checkBackupItem(item) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };
+if (typeof module !== "undefined") module.exports = { seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };
