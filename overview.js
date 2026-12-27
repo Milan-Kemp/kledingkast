@@ -73,6 +73,7 @@ function renderOverview() {
 function itemRow(item, text) {
   const row = document.createElement("li");
   row.innerHTML = `<button type="button"><img alt="" loading="lazy"><span><strong></strong><span class="muted"></span></span></button>`;
+  row.dataset.item = item.id;
   row.querySelector("img").src = photoUrl(item);
   row.querySelector("strong").textContent = describe(item);
   row.querySelector(".muted").textContent = text;

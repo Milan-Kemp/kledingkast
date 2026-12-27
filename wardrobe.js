@@ -15,6 +15,11 @@ function otherTheme(theme) {
   return "";
 }
 
+// Oefening voor Milan: van "Sam" naar "Kast van Sam", en zonder naam (dus "") naar "Mijn kast". Test met: node --test
+function closetTitle(name) {
+  return "";
+}
+
 // kind: null shows everything, "" shows what still has no kind. The others: "" shows everything.
 function matches(item, filter) {
   return (
@@ -228,4 +233,4 @@ function checkBackupItem(item) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { otherTheme, seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };
+if (typeof module !== "undefined") module.exports = { closetTitle, otherTheme, seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };

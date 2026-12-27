@@ -126,6 +126,7 @@ function kindButton(text, kind) {
 function itemCard(item) {
   const card = document.createElement("li");
   card.innerHTML = `<button type="button"><img alt="" loading="lazy"><span></span></button>`;
+  card.dataset.item = item.id;
   card.querySelector("img").src = photoUrl(item);
   card.querySelector("span").textContent = describe(item);
   card.querySelector("button").addEventListener("click", () => openItem(item));
@@ -280,7 +281,10 @@ function openItem(item) {
   byId("in-outfits").hidden = count === 0;
   byId("dialog-title").textContent = item.kind ? "Kledingstuk wijzigen" : `Nog ${unsorted().length} in te delen`;
   byId("form-error").hidden = true;
-  if (!byId("dialog").open) byId("dialog").showModal();
+  if (!byId("dialog").open) {
+    byId("dialog").showModal();
+    takeOut(item);
+  }
   form.elements.kind.focus();
 }
 
@@ -321,8 +325,8 @@ byId("delete").addEventListener("click", () => {
       .map((outfit) => ({ ...outfit, items: outfit.items.filter((id) => id !== editing.id) }))
       .filter((outfit, i) => outfit.items.length < outfits[i].items.length);
     await deleteItem(editing.id, changed);
+    await loadItems(); // first, so it does not fly back to its place
     byId("dialog").close();
-    await loadItems();
   });
 });
 
@@ -343,7 +347,7 @@ byId("export").addEventListener("click", () =>
       copies.push({ ...item, photo: await toDataUrl(item.photo), cutout: item.cutout && (await toDataUrl(item.cutout)) });
     }
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([JSON.stringify({ items: copies, outfits })], { type: "application/json" }));
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ name: closetName(), items: copies, outfits })], { type: "application/json" }));
     link.download = `kledingkast-${new Date().toLocaleDateString("sv-SE")}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
@@ -369,6 +373,7 @@ byId("backup").addEventListener("change", (event) => {
     }
     const missingOutfits = outfitCopies.filter((copy) => !outfits.some((outfit) => outfit.id === copy.id));
     for (const copy of missingOutfits) await saveOutfit(copy);
+    if (!closetName() && typeof backup.name === "string") setClosetName(backup.name.slice(0, 30));
     await loadItems();
     showStatus(`Teruggezet: kledingstukken ${missing.length}, setjes ${missingOutfits.length}. Wat je al had, is niet veranderd.`);
   });
