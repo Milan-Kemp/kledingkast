@@ -127,9 +127,10 @@ function mostWorn(items) {
 const CALM_COLORS = ["zwart", "wit", "grijs", "beige", "bruin", "blauw"]; // go with everything
 const isLoud = (item) => item.color !== "" && !CALM_COLORS.includes(item.color);
 
-// Oefening voor Milan: maand 10 tot en met 12 en 1 tot en met 3 is "winter", de rest is "zomer". Test met: node --test
+// April up to and including September is summer
 function seasonOf(month) {
-  return "";
+  if (month >= 4 && month <= 9) return "zomer";
+  return "winter";
 }
 
 // Takes one item from every list, with at most one loud color. Goes back a step when it gets stuck.
