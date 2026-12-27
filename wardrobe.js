@@ -48,8 +48,10 @@ function colorName(red, green, blue) {
   else hue = 240 + (60 * (red - green)) / difference;
   if (hue < 0) hue += 360;
 
-  // Oefening voor Milan: donker oranje heet bruin en bleek oranje of geel heet beige. Test met: node --test
-
+  if (hue >= 12 && hue < 68) {
+    if (max < 150) return hue < 48 ? "bruin" : "groen"; // dark orange is brown, dark yellow is olive green
+    if (difference < 90) return "beige"; // pale orange or yellow
+  }
   if (hue < 12 || hue >= 345) return max > 200 && difference < 130 ? "roze" : "rood";
   if (hue < 42) return "oranje";
   if (hue < 68) return "geel";
