@@ -38,15 +38,20 @@ showClosetName();
 
 const SHELF_KINDS = ["schoenen", "accessoire", ""];
 
-function renderCloset(clothes) {
+function renderCloset(clothes, empty) {
   const groups = [...KINDS, ""]
     .map((kind) => [kind, clothes.filter((item) => item.kind === kind)])
     .filter(([, group]) => group.length);
-  byId("closet").hidden = groups.length === 0;
+  byId("closet").hidden = groups.length === 0 && !empty;
+  if (empty) {
+    byId("closet").innerHTML = `<section aria-hidden="true"><h2></h2><ul class="rail">${"<li><i></i></li>".repeat(6)}</ul></section>`; // hangers that wait for clothes
+    return;
+  }
   byId("closet").replaceChildren(
     ...groups.map(([kind, group]) => {
       const section = document.createElement("section");
       section.dataset.kind = kind;
+      section.style.setProperty("--pieces", group.length); // more clothes, wider compartment
       section.innerHTML = `<h2></h2><ul></ul>`;
       section.querySelector("h2").textContent = `${capitalize(kind || "nog indelen")} ${group.length}`;
       section.querySelector("ul").className = SHELF_KINDS.includes(kind) ? "shelf" : "rail";
@@ -72,11 +77,51 @@ function closetItem(item) {
   return place;
 }
 
-// The light follows the mouse, so the shadows move the other way
+/* Movement */
+
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Things come up one after another
+function arrive(elements) {
+  if (calm.matches) return;
+  [...elements].forEach((element, index) =>
+    element.animate([{ opacity: 0, translate: "0 18px" }, {}], {
+      duration: 450,
+      delay: Math.min(index, 12) * 35, // the last ones may not keep you waiting
+      easing: "cubic-bezier(.2, .8, .2, 1)",
+      fill: "backwards",
+    }),
+  );
+}
+
+// Clothes swing when you scroll, further when you scroll faster
+let lastScroll = { top: scrollY, time: 0 };
+let stillUntil = 0;
+addEventListener("scroll", () => {
+  const now = performance.now();
+  const speed = (scrollY - lastScroll.top) / Math.max(now - lastScroll.time, 16); // pixels per millisecond
+  lastScroll = { top: scrollY, time: now };
+  if (calm.matches || now < stillUntil || Math.abs(speed) < 0.3) return;
+  stillUntil = now + 700;
+  const angle = Math.max(-7, Math.min(7, speed * 3));
+  for (const place of document.querySelectorAll("#closet .rail:not(.shadow) li")) {
+    const { top, bottom } = place.getBoundingClientRect();
+    if (bottom < 0 || top > innerHeight) continue;
+    const size = angle * (0.6 + Math.random() * 0.6); // no two pieces move the same
+    place.firstElementChild.animate(
+      [{}, { rotate: `${size}deg` }, { rotate: `${size * -0.6}deg` }, { rotate: `${size * 0.3}deg` }, {}],
+      { duration: 1100 + Math.random() * 400, easing: "ease-in-out" },
+    );
+  }
+}, { passive: true });
+
+// The light follows the mouse, so the shadows move the other way and the heat comes along
 addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse" || calm.matches) return;
-  byId("closet").style.setProperty("--light", (event.clientX / innerWidth) * 2 - 1);
+  const [x, y] = [(event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1];
+  byId("closet").style.setProperty("--light", x);
+  byId("heat").style.setProperty("--x", x);
+  byId("heat").style.setProperty("--y", y);
 });
 
 /* A piece leaves its place when you open it, and goes back when you close it */

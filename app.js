@@ -17,7 +17,10 @@ function showTab() {
     else byId(`link-${name}`).removeAttribute("aria-current");
   }
 }
-addEventListener("hashchange", showTab);
+addEventListener("hashchange", () => {
+  showTab();
+  arrive(document.querySelectorAll("main > section:not([hidden]) > :not(#outfit-grid), #outfit-grid > li"));
+});
 showTab();
 
 // Runs an action and shows the message in errorElement when it fails
@@ -100,7 +103,7 @@ function render() {
   const shown = items.filter((item) => matches(item, filter));
   // Everything hangs in the wardrobe. A filter gives the plain overview, because that searches faster.
   const filtered = filter.kind !== null || filter.color || filter.season || filter.brand;
-  renderCloset(filtered ? [] : shown);
+  renderCloset(filtered ? [] : shown, items.length === 0);
   byId("grid").replaceChildren(...(filtered ? shown.map(itemCard) : []));
   byId("empty").hidden = shown.length > 0;
   byId("empty").textContent = items.length
@@ -119,6 +122,7 @@ function kindButton(text, kind) {
   button.addEventListener("click", () => {
     filter.kind = kind;
     render();
+    arrive(document.querySelectorAll("#grid > li, #closet > section"));
   });
   return button;
 }
@@ -137,6 +141,7 @@ for (const field of ["color", "season", "brand"]) {
   byId(`filter-${field}`).addEventListener("change", (event) => {
     filter[field] = event.target.value;
     render();
+    arrive(document.querySelectorAll("#grid > li, #closet > section"));
   });
 }
 

@@ -24,6 +24,11 @@
   --hanger: #8a6238;
   --door: #ead9bd;
   --hanger-shape: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 40" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9a5 5 0 1 1 7 4.5q-2 1-2 5L3 36h46L26 18.5"/></svg>');
+  --grain: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="220" height="220" filter="url(%23n)"/></svg>');
+  --hot: #e2794a; /* the thermal colours: hot, warm and cool */
+  --warm: #f4b878;
+  --cool: #e3a5a8;
+  --glow: .5;
   color-scheme: light;
 }
 
@@ -52,6 +57,10 @@
   --rod: #a39c93;
   --hanger: #b98d5c;
   --door: #4b382a;
+  --hot: #ff6a2b;
+  --warm: #d63d7f;
+  --cool: #2160ff;
+  --glow: .55;
   color-scheme: dark;
 }
 
@@ -106,15 +115,17 @@ nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   border-radius: 18px;
   background: var(--card);
 }
+.card:not(dialog, .heat) { background: color-mix(in srgb, var(--card) 88%, transparent); } /* the heat shines through a little */
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 8px; }
 
 .heat {
   position: relative;
   overflow: hidden;
   border: 0;
-  background: var(--heat);
 }
+.heat::before { content: ""; position: absolute; inset: -12%; background: var(--heat); }
 .heat > * { position: relative; }
+[data-theme="donker"] .heat > :not(.actions) { text-shadow: 0 1px 6px rgb(0 0 0 / .5); } /* white on the orange part */
 .heat > .grain { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .35; mix-blend-mode: overlay; }
 
 /* Forms and buttons */
@@ -215,10 +226,12 @@ summary { width: fit-content; margin-top: 12px; color: var(--muted); cursor: poi
 summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* The wardrobe. Every row draws its own rail or shelf, so clothes can continue on the next row. */
-#closet { display: grid; gap: 8px; margin-bottom: 8px; padding: 8px; border-radius: 18px; background: linear-gradient(var(--wood), var(--wood-dark)); }
+#closet { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; padding: 8px; border-radius: 18px; background: linear-gradient(var(--wood), var(--wood-dark)); }
 /* Four thick borders meet in slanted corners. That looks like the inside of a box. */
 #closet section {
   position: relative;
+  isolation: isolate;
+  flex: var(--pieces, 1) 1 min(100%, var(--pieces, 1) * 118px + 28px); /* side by side when they fit, and always filling the row */
   overflow: hidden;
   border: 14px solid;
   border-color: var(--ceiling) var(--wall) var(--floor);
@@ -227,14 +240,16 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   box-shadow: 0 1px 0 rgb(255 255 255 / .2);
 }
 #closet h2 { position: relative; margin: 0; padding: 6px 8px 2px; font-size: 14px; }
-#closet ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: var(--row); position: relative; margin: 0; padding: 0; background-size: 100% var(--row); list-style: none; }
-.rail { --row: 176px; background-image: linear-gradient(transparent 8px, #fff8 8px, var(--rod) 10px, var(--rod) 14px, transparent 14px); }
-[data-kind="top"] .rail { --row: 156px; }
+#closet ul { display: flex; flex-wrap: wrap; justify-content: space-evenly; position: relative; margin: 0; padding: 0; background-size: 100% var(--row); list-style: none; }
+#closet li { flex: 1 1 94px; max-width: 190px; height: var(--row); }
+.rail { --row: 190px; background-image: linear-gradient(transparent 8px, #fff8 8px, var(--rod) 10px, var(--rod) 14px, transparent 14px); }
+[data-kind="top"] .rail { --row: 158px; }
 .shelf { --row: 116px; background-image: linear-gradient(transparent calc(100% - 9px), var(--wood) 0, var(--wood) calc(100% - 3px), var(--wood-dark) 0); }
 #closet button { position: relative; width: 100%; height: 100%; border: 0; border-radius: 8px; background: none; }
-.rail button { padding: 37px 4px 12px; transform-origin: 50% 11px; }
+.rail :is(button, i) { padding: 37px 4px 12px; transform-origin: 50% 11px; }
+.rail i { position: relative; display: block; height: 100%; }
 .shelf button { padding: 12px 6px 9px; }
-.rail button::before {
+.rail :is(button, i)::before {
   content: "";
   position: absolute;
   top: 3px;
@@ -247,8 +262,9 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #closet img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; object-position: top; }
 #closet .shelf img { object-position: bottom; }
 /* The clothes and their shadow share one grid cell, so they always start at the same height */
-#closet section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
-#closet section ul { grid-area: 2 / 1; }
+#closet section { display: grid; grid-template: auto 1fr / minmax(0, 1fr); }
+#closet section ul { grid-area: 2 / 1; align-self: start; }
+#closet section .shelf { align-self: end; }
 #closet .shadow {
   margin: 0 -16px;
   padding: 0 16px;
@@ -263,8 +279,11 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* A soft edge keeps beige on beige and black on black visible */
 #closet ul:not(.shadow) img, .grid button > img, .outfit img, .choices img { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .4)); }
 @media (min-width: 700px) {
-  #closet { grid-template-columns: 1fr 1fr; }
-  #closet section:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .rail { --row: 230px; }
+  [data-kind="top"] .rail { --row: 204px; }
+  .rail :is(button, i) { padding-top: 53px; transform-origin: 50% 14px; }
+  .rail :is(button, i)::before { left: calc(50% - 39px); width: 78px; height: 58px; }
+  .shelf { --row: 132px; }
 }
 
 @keyframes sway {
@@ -314,7 +333,7 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes led-on { from { opacity: 0; } }
 
 /* Little above the wardrobe, so you see clothes at once */
-.compact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 10px 14px; }
+.compact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 12px 14px; }
 .compact h1, .compact p { margin: 0; }
 .compact .actions { margin: 0 0 0 auto; }
 #filters { padding: 8px 10px; }
@@ -323,6 +342,11 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #filters summary { margin: 6px 4px 0; }
 @media (max-width: 699px) {
   .compact .actions { flex-basis: 100%; }
+}
+#closet-title { font-size: clamp(28px, 5vw, 46px); line-height: 1.1; letter-spacing: -.02em; }
+@media (min-width: 700px) {
+  .compact { min-height: 132px; align-items: end; padding: 18px; }
+  .compact p { padding-bottom: 5px; }
 }
 
 /* Outfits hang on the inside of a door */
@@ -333,3 +357,50 @@ summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #outfit-grid .outfit-body > div:first-child:not(.outfit-schoenen)::before { content: ""; position: absolute; bottom: calc(100% - 5px); left: calc(50% - 24px); width: 48px; height: 37px; background: var(--hanger); mask: var(--hanger-shape) center / contain no-repeat; }
 #outfit-grid button > span { align-self: center; padding: 2px 10px; border-radius: 3px; background: var(--card); text-align: center; }
 dialog[open]::backdrop { animation: led-on .25s; }
+
+/* Heat behind everything: three spots that drift slowly. Only transforms move, so a phone hardly has to work for it. */
+#heat { position: fixed; z-index: -1; inset: 0; overflow: hidden; }
+#heat i { position: absolute; width: max(70vw, 520px); aspect-ratio: 1; border-radius: 50%; opacity: var(--glow); }
+#heat i:nth-child(1) { top: -18%; right: -14%; background: radial-gradient(closest-side, var(--hot), var(--warm) 38%, transparent); translate: calc(var(--x, 0) * 60px) calc(var(--y, 0) * 60px); transition: translate 1.2s ease-out; }
+#heat i:nth-child(2) { bottom: -22%; left: -16%; background: radial-gradient(closest-side, var(--cool), transparent); }
+#heat i:nth-child(3) { top: 34%; left: 38%; background: radial-gradient(closest-side, var(--warm), transparent); }
+#heat::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .14; }
+
+/* Heat rises from the floor of every compartment */
+#closet section::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -35%;
+  background:
+    radial-gradient(ellipse 34% 75% at 32% 108%, var(--hot), var(--warm) 45%, transparent),
+    radial-gradient(ellipse 36% 90% at 70% 112%, var(--cool), transparent);
+  opacity: var(--glow);
+}
+#closet section:nth-child(even)::after { scale: -1 1; }
+
+/* Light falls out of the wardrobe when the doors open */
+#doors::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 90% at 50% 55%, var(--warm), transparent); }
+[data-doors="open"] #doors::before { opacity: 0; transition: opacity .8s .3s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #heat i { animation: drift 19s ease-in-out infinite alternate; }
+  #heat i:nth-child(2) { animation-duration: 23s; animation-direction: alternate-reverse; }
+  #heat i:nth-child(3) { animation-duration: 15s; }
+  .heat::before { animation: breathe 9s ease-in-out infinite alternate; }
+  #closet section::after { animation: rise 8s ease-in-out infinite alternate; }
+  #closet section:nth-child(3n)::after { animation-duration: 11s; }
+  .rail i { animation: hang 3.4s ease-in-out infinite alternate; }
+  .rail li:nth-child(even) i { animation-delay: -1.7s; }
+}
+@keyframes drift { from { transform: translate(-12%, -8%) scale(.9); } to { transform: translate(14%, 16%) scale(1.15); } }
+@keyframes breathe { from { transform: translate(-3%, -4%) scale(1); } to { transform: translate(3%, 5%) scale(1.12); } }
+@keyframes rise { from { transform: translateX(-12%) scaleY(.85); transform-origin: bottom; } to { transform: translateX(12%) scaleY(1.2); transform-origin: bottom; } }
+@keyframes hang { from { rotate: -3deg; } to { rotate: 3deg; } }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .grid button { transition: translate .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s; }
+  .grid button:hover { translate: 0 -4px; box-shadow: 0 10px 20px rgb(0 0 0 / .18); }
+  #outfit-grid .outfit-body { transform-origin: 50% 0; }
+  #outfit-grid button:hover .outfit-body { animation: sway 1.2s ease-in-out; }
+}
