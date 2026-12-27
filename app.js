@@ -3,9 +3,10 @@ const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 
 const MAX_SIZE = 1200; // pixels; sharp enough for the screen and a photo stays small
 const filter = { kind: null, color: "", season: "", brand: "" };
-const photoUrls = new Map(); // id -> address of the photo in memory
+const photoUrls = new Map(); // photo -> its address in memory
 let items = [];
 let editing = null;
+let analyzing = false;
 
 // Runs an action and shows the message in errorElement when it fails
 async function attempt(errorElement, message, action) {
@@ -24,16 +25,28 @@ function showStatus(text) {
   byId("status").hidden = !text;
 }
 
-function photoUrl(item) {
-  if (!photoUrls.has(item.id)) photoUrls.set(item.id, URL.createObjectURL(item.photo));
-  return photoUrls.get(item.id);
+function photoUrl(item, showOriginal = item.showOriginal) {
+  const photo = item.cutout && !showOriginal ? item.cutout : item.photo;
+  if (!photoUrls.has(photo)) photoUrls.set(photo, URL.createObjectURL(photo));
+  return photoUrls.get(photo);
+}
+
+// Changes one item on the page and in the database
+async function updateItem(id, changes) {
+  const item = items.find((other) => other.id === id);
+  if (!item) return; // deleted in the meantime
+  Object.assign(item, changes);
+  await saveItem(item);
 }
 
 const describe = (item) =>
   item.kind ? capitalize([item.kind, item.color, item.brand].filter(Boolean).join(", ")) : "Nog indelen";
 const unsorted = () => items.filter((item) => !item.kind);
+const waiting = () => items.filter((item) => item.cutout === undefined); // null means: tried, nothing found
 
 async function loadItems() {
+  for (const url of photoUrls.values()) URL.revokeObjectURL(url);
+  photoUrls.clear();
   items = (await readItems()).sort((a, b) => b.added - a.added);
   render();
 }
@@ -50,6 +63,9 @@ function render() {
   byId("total-text").textContent = countText(items.length);
   byId("sort").hidden = unsorted().length === 0;
   byId("sort").textContent = `${unsorted().length} nog indelen`;
+
+  byId("analyze").hidden = analyzing || waiting().length === 0;
+  byId("analyze").textContent = `Achtergrond weghalen (${waiting().length})`;
 
   // Only offer what is in the wardrobe, and forget a filter that no longer exists
   const used = (field, order) => order.filter((value) => items.some((item) => item[field] === value));
@@ -157,7 +173,66 @@ byId("photos").addEventListener("change", async (event) => {
   byId("add").disabled = false;
   if (!byId("error").hidden) showStatus("");
   await attemptLoad(); // also after an error, so you see what is saved
-  sortNext();
+  if (wantsAnalysis()) await analyzeWaiting();
+  if (!byId("dialog").open) sortNext();
+});
+
+/* Cutting out the background, and guessing kind and color */
+
+const DOWNLOAD_MB = 185;
+
+// Asks once, because the models are a big download
+function wantsAnalysis() {
+  if (!waiting().length) return false;
+  if (!localStorage.getItem("analyze")) {
+    const yes = confirm(
+      `Achtergrond weghalen en soort en kleur alvast invullen? Dat downloadt eenmalig ongeveer ${DOWNLOAD_MB} MB, dus doe dit op wifi. Je foto's blijven op dit apparaat.`,
+    );
+    localStorage.setItem("analyze", yes ? "yes" : "no");
+  }
+  return localStorage.getItem("analyze") === "yes";
+}
+
+function analyzePhoto(worker, item, showProgress) {
+  return new Promise((resolve, reject) => {
+    worker.onerror = (event) => reject(new Error(event.message));
+    worker.onmessage = ({ data }) => {
+      if (data.downloaded) showProgress(data.downloaded);
+      else if (data.error) reject(new Error(data.error));
+      else resolve(data.result);
+    };
+    worker.postMessage({ id: item.id, photo: item.photo });
+  });
+}
+
+async function analyzeWaiting() {
+  if (analyzing) return; // photos added meanwhile are picked up by the loop below
+  analyzing = true;
+  const earlierStatus = byId("status").textContent; // for example about unreadable photos
+  const worker = new Worker("worker.js");
+  let done = 0;
+  await attempt(byId("error"), "Achtergrond weghalen lukt niet. Je foto's zijn wel bewaard. Controleer je internet en probeer het later opnieuw.", async () => {
+    while (waiting().length) {
+      const [item] = waiting();
+      const text = `Achtergrond weghalen: ${done + 1} van ${done + waiting().length}…`;
+      showStatus(text);
+      const result = await analyzePhoto(worker, item, (bytes) =>
+        showStatus(`Eerste keer: modellen laden, ${Math.round(bytes / 1e6)} van ongeveer ${DOWNLOAD_MB} MB…`),
+      );
+      await updateItem(item.id, result);
+      done += 1;
+      render();
+    }
+  });
+  worker.terminate(); // frees a lot of memory; the models stay in the browser's cache
+  analyzing = false;
+  showStatus(earlierStatus);
+  render();
+}
+
+byId("analyze").addEventListener("click", async () => {
+  localStorage.setItem("analyze", "yes");
+  await analyzeWaiting();
 });
 
 /* Changing one item */
@@ -169,7 +244,14 @@ fillSelect(form.elements.season, SEASONS, null, ALL_YEAR);
 
 function openItem(item) {
   editing = item;
-  for (const field of ["kind", "color", "season", "brand", "note"]) form.elements[field].value = item[field];
+  for (const field of ["season", "brand", "note"]) form.elements[field].value = item[field];
+  // An item without a kind has not been checked yet, so there the guess may help
+  const { kind, color } = item.kind ? item : { kind: item.guess?.kind ?? "", color: item.guess?.color ?? "" };
+  form.elements.kind.value = kind;
+  form.elements.color.value = color;
+  byId("guessed").hidden = Boolean(item.kind) || !(kind || color);
+  form.elements.showOriginal.checked = Boolean(item.showOriginal);
+  byId("original").hidden = !item.cutout;
   byId("preview").src = photoUrl(item);
   byId("dialog-title").textContent = item.kind ? "Kledingstuk wijzigen" : `Nog ${unsorted().length} in te delen`;
   byId("form-error").hidden = true;
@@ -183,6 +265,9 @@ function sortNext() {
   else byId("dialog").close();
 }
 
+form.elements.showOriginal.addEventListener("change", (event) => {
+  byId("preview").src = photoUrl(editing, event.target.checked);
+});
 byId("sort").addEventListener("click", sortNext);
 byId("cancel").addEventListener("click", () => byId("dialog").close());
 
@@ -190,8 +275,9 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   attempt(byId("form-error"), "Opslaan lukt niet.", async () => {
     const wasUnsorted = !editing.kind;
-    const values = Object.fromEntries(new FormData(form));
-    await saveItem({ ...editing, ...values, brand: values.brand.trim(), note: values.note.trim() });
+    const { kind, color, season, brand, note } = Object.fromEntries(new FormData(form));
+    const showOriginal = form.elements.showOriginal.checked;
+    await updateItem(editing.id, { kind, color, season, brand: brand.trim(), note: note.trim(), showOriginal });
     await loadItems();
     if (wasUnsorted) sortNext();
     else byId("dialog").close();
@@ -202,8 +288,6 @@ byId("delete").addEventListener("click", () => {
   if (!confirm("Dit kledingstuk verwijderen? Dit kun je niet ongedaan maken.")) return;
   attempt(byId("form-error"), "Verwijderen lukt niet.", async () => {
     await deleteItem(editing.id);
-    URL.revokeObjectURL(photoUrls.get(editing.id));
-    photoUrls.delete(editing.id);
     byId("dialog").close();
     await loadItems();
   });
@@ -222,7 +306,9 @@ const toDataUrl = (blob) =>
 byId("export").addEventListener("click", () =>
   attempt(byId("error"), "Kopie maken lukt niet.", async () => {
     const copies = [];
-    for (const item of items) copies.push({ ...item, photo: await toDataUrl(item.photo) });
+    for (const item of items) {
+      copies.push({ ...item, photo: await toDataUrl(item.photo), cutout: item.cutout && (await toDataUrl(item.cutout)) });
+    }
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([JSON.stringify({ items: copies })], { type: "application/json" }));
     link.download = `kledingkast-${new Date().toLocaleDateString("sv-SE")}.json`;
@@ -241,7 +327,10 @@ byId("backup").addEventListener("change", (event) => {
     const copies = JSON.parse(await file.text()).items.map(checkBackupItem); // check everything before saving anything
     // What is already here stays as it is, because it may be newer than the copy
     const missing = copies.filter((copy) => !items.some((item) => item.id === copy.id));
-    for (const copy of missing) await saveItem({ ...copy, photo: await (await fetch(copy.photo)).blob() });
+    const toBlob = async (url) => (await fetch(url)).blob();
+    for (const copy of missing) {
+      await saveItem({ ...copy, photo: await toBlob(copy.photo), cutout: copy.cutout && (await toBlob(copy.cutout)) });
+    }
     await loadItems();
     showStatus(`${missing.length} teruggezet, ${copies.length - missing.length} had je al.`);
   });

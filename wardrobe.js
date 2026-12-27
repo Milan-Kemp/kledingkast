@@ -20,19 +20,76 @@ function matches(item, filter) {
   );
 }
 
+// Compares the numbers of a photo with those of every description. Returns "" when in doubt.
+function pickKind(vector, descriptions) {
+  const length = Math.hypot(...vector);
+  const scores = descriptions.map(({ vector: other }) =>
+    Math.exp((100 * other.reduce((sum, value, i) => sum + value * vector[i], 0)) / length),
+  );
+  const total = scores.reduce((sum, score) => sum + score, 0);
+  const shares = {};
+  descriptions.forEach(({ kind }, i) => (shares[kind] = (shares[kind] ?? 0) + scores[i] / total));
+  const [kind, share] = Object.entries(shares).sort((a, b) => b[1] - a[1])[0];
+  return share >= 0.6 ? kind : "";
+}
+
+// The name of one color. Red, green and blue go from 0 to 255.
+function colorName(red, green, blue) {
+  const max = Math.max(red, green, blue);
+  const difference = max - Math.min(red, green, blue); // small = close to gray
+
+  if (max < 30 || (max < 64 && difference < 20)) return "zwart";
+  if (difference < 25) return max > 190 ? "wit" : "grijs";
+
+  // Hue: the place on the color wheel, from 0 to 360 degrees
+  let hue;
+  if (max === red) hue = (60 * (green - blue)) / difference;
+  else if (max === green) hue = 120 + (60 * (blue - red)) / difference;
+  else hue = 240 + (60 * (red - green)) / difference;
+  if (hue < 0) hue += 360;
+
+  // Oefening voor Milan: donker oranje heet bruin en bleek oranje of geel heet beige. Test met: node --test
+
+  if (hue < 12 || hue >= 345) return max > 200 && difference < 130 ? "roze" : "rood";
+  if (hue < 42) return "oranje";
+  if (hue < 68) return "geel";
+  if (hue < 170) return "groen";
+  if (hue < 260) return "blauw";
+  if (hue < 295) return "paars";
+  return "roze";
+}
+
+// The color of a cut-out garment. pixels: red, green, blue, alpha, red, green, ...
+function garmentColor(pixels) {
+  const counts = {};
+  let total = 0;
+  for (let i = 0; i < pixels.length; i += 4 * 7) { // every 7th pixel is enough
+    if (pixels[i + 3] < 200) continue; // background or edge
+    const name = colorName(pixels[i], pixels[i + 1], pixels[i + 2]);
+    counts[name] = (counts[name] ?? 0) + 1;
+    total += 1;
+  }
+  if (!total) return "";
+  const [name, count] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
+  return count / total >= 0.4 ? name : "meerdere kleuren";
+}
+
 // Keeps only the fields we know from a backup file; anyone can edit such a file
+const isPhoto = (text) => /^data:image\/(jpeg|png|webp);base64,/.test(text);
+
 function checkBackupItem(item) {
   const valid =
     typeof item?.id === "string" &&
-    /^data:image\/(jpeg|png);base64,/.test(item.photo) &&
+    isPhoto(item.photo) &&
+    (!item.cutout || isPhoto(item.cutout)) && // missing in copies from before the cut-outs
     ["", ...KINDS].includes(item.kind) &&
     ["", ...COLORS].includes(item.color) &&
     SEASONS.includes(item.season) &&
     [item.brand, item.note].every((text) => typeof text === "string") &&
     Number.isFinite(item.added);
   if (!valid) throw new Error("Dit is geen geldige reservekopie.");
-  const { id, photo, kind, color, season, brand, note, added } = item;
-  return { id, photo, kind, color, season, brand, note, added };
+  const { id, photo, cutout, kind, color, season, brand, note, added } = item;
+  return { id, photo, cutout, showOriginal: item.showOriginal === true, kind, color, season, brand, note, added };
 }
 
-if (typeof module !== "undefined") module.exports = { matches, checkBackupItem, countText };
+if (typeof module !== "undefined") module.exports = { matches, checkBackupItem, countText, pickKind, colorName, garmentColor };

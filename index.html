@@ -28,6 +28,7 @@
       <div class="actions">
         <button id="add" type="button" class="primary">Foto's toevoegen</button>
         <button id="sort" type="button" hidden></button>
+        <button id="analyze" type="button" hidden></button>
       </div>
       <input id="photos" type="file" accept="image/*" multiple hidden>
     </div>
@@ -63,6 +64,8 @@
     <form id="form">
       <h2 id="dialog-title"></h2>
       <img id="preview" alt="">
+      <label id="original" class="check" hidden><input name="showOriginal" type="checkbox"> Originele foto tonen</label>
+      <p id="guessed" class="muted" hidden>Dit is automatisch ingevuld. Klopt het?</p>
       <label>Soort <select name="kind" required></select></label>
       <label>Kleur <select name="color"></select></label>
       <label>Seizoen <select name="season"></select></label>
