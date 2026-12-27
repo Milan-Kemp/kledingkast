@@ -10,6 +10,11 @@ function countText(count) {
   return "kledingstukken";
 }
 
+// Oefening voor Milan: van "licht" naar "donker" en andersom. Test met: node --test
+function otherTheme(theme) {
+  return "";
+}
+
 // kind: null shows everything, "" shows what still has no kind. The others: "" shows everything.
 function matches(item, filter) {
   return (
@@ -223,4 +228,4 @@ function checkBackupItem(item) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };
+if (typeof module !== "undefined") module.exports = { otherTheme, seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };

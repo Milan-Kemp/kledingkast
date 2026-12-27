@@ -1,16 +1,28 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl" data-theme="licht">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kledingkast</title>
   <link rel="icon" href="data:,">
+  <script>
+    // Here and not in closet.js, so you never see the wrong theme or an open wardrobe first
+    try {
+      const { dataset } = document.documentElement;
+      if (localStorage.getItem("theme") === "donker") dataset.theme = "donker";
+      if (!sessionStorage.getItem("doors") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        dataset.doors = "closed";
+        setTimeout(() => dataset.doors === "closed" && delete dataset.doors, 4000); // never stay locked
+      }
+    } catch {} // storage switched off: light, without doors
+  </script>
   <link rel="stylesheet" href="style.css">
   <script src="wardrobe.js" defer></script>
   <script src="storage.js" defer></script>
   <script src="app.js" defer></script>
   <script src="outfits.js" defer></script>
   <script src="overview.js" defer></script>
+  <script src="closet.js" defer></script>
 </head>
 <body>
   <!-- Grain for the heat card -->
@@ -21,10 +33,13 @@
     </filter>
   </svg>
 
+  <div id="doors" aria-hidden="true"><div class="door"></div><div class="door"></div></div>
+
   <nav aria-label="Schermen">
     <a id="link-wardrobe" href="#kast">Kast</a>
     <a id="link-outfits" href="#setjes">Setjes</a>
     <a id="link-overview" href="#overzicht">Overzicht</a>
+    <button id="theme" type="button"></button>
   </nav>
 
   <main>
@@ -48,13 +63,17 @@
       <div id="filters" class="card" hidden>
         <h2>Filteren</h2>
         <div id="kinds" class="actions"></div>
-        <div class="selects">
-          <label>Kleur <select id="filter-color"></select></label>
-          <label>Seizoen <select id="filter-season"></select></label>
-          <label>Merk <select id="filter-brand"></select></label>
-        </div>
+        <details>
+          <summary>Kleur, seizoen en merk</summary>
+          <div class="selects">
+            <label>Kleur <select id="filter-color"></select></label>
+            <label>Seizoen <select id="filter-season"></select></label>
+            <label>Merk <select id="filter-brand"></select></label>
+          </div>
+        </details>
       </div>
 
+      <div id="closet" hidden></div>
       <ul id="grid" class="grid"></ul>
       <p id="empty" class="card muted" hidden></p>
     </section>

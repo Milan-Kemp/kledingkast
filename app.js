@@ -98,7 +98,10 @@ function render() {
   byId("brands").replaceChildren(...brands.map((brand) => new Option(brand, brand)));
 
   const shown = items.filter((item) => matches(item, filter));
-  byId("grid").replaceChildren(...shown.map(itemCard));
+  // Everything hangs in the wardrobe. A filter gives the plain overview, because that searches faster.
+  const filtered = filter.kind !== null || filter.color || filter.season || filter.brand;
+  renderCloset(filtered ? [] : shown);
+  byId("grid").replaceChildren(...(filtered ? shown.map(itemCard) : []));
   byId("empty").hidden = shown.length > 0;
   byId("empty").textContent = items.length
     ? "Niets gevonden. Kies een ander filter."
@@ -372,4 +375,7 @@ byId("backup").addEventListener("change", (event) => {
 });
 
 const attemptLoad = () => attempt(byId("error"), "Je kast laden lukt niet. Sluit andere tabbladen met deze site en ververs de pagina. In een privévenster werkt opslaan soms niet.", loadItems);
-addEventListener("DOMContentLoaded", attemptLoad); // when the other scripts are there too
+addEventListener("DOMContentLoaded", async () => { // when the other scripts are there too
+  await attemptLoad();
+  openDoors();
+});
