@@ -7,7 +7,7 @@ const root = document.documentElement; // data-theme and data-doors are first se
 const THEMES = ["licht", "donker"];
 
 function showTheme() {
-  byId("theme").textContent = root.dataset.theme === "donker" ? "Licht thema" : "Donker thema";
+  byId("theme").title = byId("theme").ariaLabel = root.dataset.theme === "donker" ? "Licht thema" : "Donker thema";
 }
 function switchTheme() {
   const { theme } = root.dataset;
@@ -136,10 +136,13 @@ const findPicture = (id) =>
 
 // Where the picture itself is, without the empty space next to it
 function pictureRect(image) {
-  const box = image.getBoundingClientRect();
+  const outside = image.getBoundingClientRect();
+  const { objectPosition, paddingTop } = getComputedStyle(image);
+  const padding = parseFloat(paddingTop); // the same on every side
+  const box = { left: outside.left + padding, top: outside.top + padding, width: outside.width - 2 * padding, height: outside.height - 2 * padding };
   const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
   const [width, height] = [image.naturalWidth * scale, image.naturalHeight * scale];
-  const fromTop = parseFloat(getComputedStyle(image).objectPosition.split(" ")[1]) / 100;
+  const fromTop = parseFloat(objectPosition.split(" ")[1]) / 100;
   return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) * fromTop, width, height };
 }
 
@@ -171,6 +174,7 @@ async function takeOut(item) {
   const preview = byId("preview");
   if (!picture?.naturalWidth || calm.matches) return;
   const from = pictureRect(picture);
+  preview.style.transform = "";
   preview.style.visibility = "hidden";
   try {
     await preview.decode(); // its size is only known when it is loaded
@@ -198,6 +202,15 @@ byId("dialog").addEventListener("close", () => {
   for (const place of placesOf(editing.id)) place.classList.add("taken");
   fly(document.body, picture.src, previewRect, pictureRect(picture), back);
 });
+
+// The big photo turns a little towards your mouse
+byId("preview").addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse" || calm.matches || land) return;
+  const { left, top, width, height } = event.target.getBoundingClientRect();
+  const [x, y] = [(event.clientX - left) / width - 0.5, (event.clientY - top) / height - 0.5];
+  event.target.style.transform = `perspective(700px) rotateY(${x * 16}deg) rotateX(${y * -12}deg)`;
+});
+byId("preview").addEventListener("pointerleave", (event) => (event.target.style.transform = ""));
 
 /* The doors, once per visit */
 

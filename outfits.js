@@ -32,7 +32,7 @@ function outfitView(clothes) {
 }
 
 function renderOutfits() {
-  byId("outfit-total").textContent = outfits.length;
+  countTo(byId("outfit-total"), outfits.length);
   byId("outfit-total-text").textContent = outfitWord(outfits.length);
   const enough = items.filter((item) => item.kind).length >= 2;
   byId("new-outfit").disabled = !enough;
@@ -126,6 +126,7 @@ byId("suggest").addEventListener("click", () => {
   pieces = outfit;
   byId("reasons").textContent = again + explainOutfit(outfit, season, today());
   showPieces();
+  arrive(byId("outfit-preview").querySelectorAll("img"));
 });
 byId("new-outfit").addEventListener("click", () => openOutfit(null));
 byId("outfit-cancel").addEventListener("click", () => byId("outfit-dialog").close());

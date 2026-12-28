@@ -25,12 +25,28 @@
   <script src="closet.js" defer></script>
 </head>
 <body>
-  <!-- Grain for the heat card -->
+  <!-- Grain for the heat card, and all icons -->
   <svg class="defs" aria-hidden="true">
     <filter id="grain">
       <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3"/>
       <feColorMatrix type="saturate" values="0"/>
     </filter>
+    <symbol id="icon-hanger" viewBox="0 0 24 24"><path d="M12 10.200V8.500a2.300 2.300 0 1 0-2.300-2.300M12 10.200 3.600 16.400c-.9.7-.5 2.100.7 2.100h15.400c1.200 0 1.600-1.400.7-2.100z"/></symbol>
+    <symbol id="icon-outfit" viewBox="0 0 24 24"><path d="M9 2.500 4.500 5 6 8.500l2-.7V12h8V7.800l2 .7L19.500 5 15 2.500a3 3 0 0 1-6 0zM8 15h8l1 6.500h-3.500L12 18l-1.500 3.500H7z"/></symbol>
+    <symbol id="icon-overview" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V5M19 20V10"/></symbol>
+    <symbol id="icon-all" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
+    <symbol id="icon-top" viewBox="0 0 24 24"><path d="M8.500 4 3 7l2 4.500 2.500-1V20h9v-9.500l2.500 1L21 7l-5.500-3a3.500 3.500 0 0 1-7 0z"/></symbol>
+    <symbol id="icon-trui" viewBox="0 0 24 24"><path d="M8.500 4 4.500 6l-2 11 3 .8L7.500 11v9h9v-9l2 6.800 3-.8-2-11-4-2a3.500 3.500 0 0 1-7 0z"/></symbol>
+    <symbol id="icon-jas" viewBox="0 0 24 24"><path d="M8.500 4 4.500 6l-2 11 3 .8L7.500 11v9h9v-9l2 6.800 3-.8-2-11-4-2L12 8zM12 8v12"/></symbol>
+    <symbol id="icon-broek" viewBox="0 0 24 24"><path d="M7 3.500h10l1.500 17H14L12 10l-2 10.500H5.500z"/></symbol>
+    <symbol id="icon-schoenen" viewBox="0 0 24 24"><path d="M3 8v9h18v-2c0-2-1.500-2.700-4-3.200-2-.4-3.200-1.600-4-3.800l-3 1.500C8 10.300 5.500 9.500 3 8z"/></symbol>
+    <symbol id="icon-accessoire" viewBox="0 0 24 24"><path d="M4 16.500V15a7.500 7.500 0 0 1 15-.5M4 16.500h11c3 0 5.500-.3 7-1.800-1-.5-2-.7-3-.7"/></symbol>
+    <symbol id="icon-unsorted" viewBox="0 0 24 24"><path d="M9.200 9.200a2.900 2.900 0 1 1 4 2.700c-.8.4-1.200 1-1.200 1.800M12 17v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h8M17 7h3M4 17h3M12 17h8M17 7a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM12 17a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-spark" viewBox="0 0 24 24"><path d="M12 3l1.900 5.600L19.500 10.500l-5.600 1.900L12 18l-1.900-5.600L4.500 10.500l5.600-1.900zM19 16.500v4M17 18.500h4"/></symbol>
   </svg>
 
   <div id="heat" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -38,15 +54,20 @@
   <div id="doors" aria-hidden="true"><div class="door"><i></i></div><div class="door"><i></i></div></div>
 
   <nav aria-label="Schermen">
-    <a id="link-wardrobe" href="#kast">Kast</a>
-    <a id="link-outfits" href="#setjes">Setjes</a>
-    <a id="link-overview" href="#overzicht">Overzicht</a>
-    <button id="theme" type="button"></button>
+    <div id="tabs">
+      <a id="link-wardrobe" href="#kast"><svg class="icon" aria-hidden="true"><use href="#icon-hanger"/></svg>Kast</a>
+      <a id="link-outfits" href="#setjes"><svg class="icon" aria-hidden="true"><use href="#icon-outfit"/></svg>Setjes</a>
+      <a id="link-overview" href="#overzicht"><svg class="icon" aria-hidden="true"><use href="#icon-overview"/></svg>Overzicht</a>
+    </div>
+    <button id="theme" type="button" class="round"><svg class="icon" aria-hidden="true"><use href="#icon-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg></button>
+    <button id="open-settings" type="button" class="round" aria-label="Instellingen" title="Instellingen"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
   </nav>
 
   <main>
-    <p id="status" class="card" role="status" hidden></p>
-    <p id="error" class="card form-error" role="alert" hidden></p>
+    <div id="toasts">
+      <p id="status" class="card" role="status" hidden></p>
+      <p id="error" class="card form-error" role="alert" hidden></p>
+    </div>
 
     <section id="tab-wardrobe">
       <div class="card heat compact">
@@ -54,7 +75,7 @@
         <h1 id="closet-title">Mijn kast</h1>
         <p><span id="total">–</span> <span id="total-text"></span></p>
         <div class="actions">
-          <button id="add" type="button" class="primary">Foto's toevoegen</button>
+          <button id="add" type="button" class="primary"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>Foto's toevoegen</button>
           <button id="sort" type="button" hidden></button>
           <button id="analyze" type="button" hidden></button>
         </div>
@@ -64,14 +85,11 @@
       <div id="filters" class="card" hidden>
         <h2 class="visually-hidden">Filteren</h2>
         <div id="kinds" class="actions"></div>
-        <details>
-          <summary>Kleur, seizoen en merk</summary>
-          <div class="selects">
-            <label>Kleur <select id="filter-color"></select></label>
-            <label>Seizoen <select id="filter-season"></select></label>
-            <label>Merk <select id="filter-brand"></select></label>
-          </div>
-        </details>
+        <div class="strip">
+          <div id="colors" role="group" aria-label="Kleur"></div>
+          <div id="seasons" role="group" aria-label="Seizoen"></div>
+          <select id="filter-brand" aria-label="Merk"></select>
+        </div>
       </div>
 
       <div id="closet" hidden></div>
@@ -86,7 +104,7 @@
         <div id="outfit-total" class="big">–</div>
         <div id="outfit-total-text"></div>
         <div class="actions">
-          <button id="new-outfit" type="button" class="primary">Setje maken</button>
+          <button id="new-outfit" type="button" class="primary"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>Setje maken</button>
         </div>
       </div>
       <ul id="outfit-grid" class="grid"></ul>
@@ -101,6 +119,10 @@
         <div id="worn-text"></div>
       </div>
       <p id="worn-empty" class="card muted" hidden>Open een setje of kledingstuk en klik op Gedragen. Dan houdt je kast hier bij wat je draagt.</p>
+      <div class="card">
+        <h2>Je kleuren</h2>
+        <div id="color-counts" class="actions"></div>
+      </div>
       <div id="favorites-card" class="card" hidden>
         <h2>Meest gedragen</h2>
         <ul id="favorites" class="rows"></ul>
@@ -117,20 +139,25 @@
       </div>
     </section>
 
-    <div class="card">
-      <label>Naam op de kast <input id="name" maxlength="30" placeholder="Bijvoorbeeld Sam" autocomplete="off"></label>
-    </div>
-
-    <div class="card">
-      <h2>Reservekopie</h2>
-      <p class="muted">Je kast staat alleen in deze browser op dit apparaat. Wis je de browsergegevens, dan is hij weg. Met een reservekopie zet je hem terug of neem je hem mee naar een ander apparaat.</p>
-      <div class="actions">
-        <button id="export" type="button">Kopie downloaden</button>
-        <button id="import" type="button">Kopie terugzetten</button>
-      </div>
-      <input id="backup" type="file" accept=".json" hidden>
-    </div>
+    <button id="backup-hint" type="button">Je kast staat alleen op dit apparaat. Maak een reservekopie.</button>
+    <input id="backup" type="file" accept=".json" hidden>
   </main>
+
+  <dialog id="settings" class="card" aria-labelledby="settings-title" closedby="any">
+    <form method="dialog">
+      <h2 id="settings-title">Instellingen</h2>
+      <label>Naam op de kast <input id="name" maxlength="30" placeholder="Bijvoorbeeld Sam" autocomplete="off"></label>
+      <div>
+        <h2>Reservekopie</h2>
+        <p class="muted">Je kast staat alleen in deze browser op dit apparaat. Wis je de browsergegevens, dan is hij weg. Met een reservekopie zet je hem terug of neem je hem mee naar een ander apparaat.</p>
+        <div class="actions">
+          <button id="export" type="button">Kopie downloaden</button>
+          <button id="import" type="button">Kopie terugzetten</button>
+        </div>
+      </div>
+      <div class="actions bottom"><button class="primary">Klaar</button></div>
+    </form>
+  </dialog>
 
   <dialog id="dialog" class="card" aria-labelledby="dialog-title">
     <form id="form">
@@ -145,15 +172,15 @@
         <button type="button">Gedragen</button>
         <p class="form-error" role="alert" hidden></p>
       </div>
-      <label>Soort <select name="kind" required></select></label>
-      <label>Kleur <select name="color"></select></label>
-      <label>Seizoen <select name="season"></select></label>
+      <fieldset><legend>Soort</legend><div id="choose-kind" class="actions"></div></fieldset>
+      <fieldset><legend>Kleur</legend><div id="choose-color" class="actions"></div></fieldset>
+      <fieldset><legend>Seizoen</legend><div id="choose-season" class="actions"></div></fieldset>
       <label>Merk <input name="brand" maxlength="100" list="brands" autocomplete="off"></label>
       <datalist id="brands"></datalist>
       <label>Notitie <textarea name="note" rows="2" maxlength="1000"></textarea></label>
       <label class="check"><input name="rarely" type="checkbox"> Draag ik bijna nooit</label>
       <p id="form-error" class="form-error" role="alert" hidden></p>
-      <div class="actions">
+      <div class="actions bottom">
         <button type="submit" class="primary">Opslaan</button>
         <button id="cancel" type="button">Annuleren</button>
         <button id="delete" type="button" class="danger">Verwijderen</button>
@@ -172,13 +199,13 @@
         <p class="form-error" role="alert" hidden></p>
       </div>
       <div id="suggestion">
-        <button id="suggest" type="button">Stel iets voor</button>
+        <button id="suggest" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-spark"/></svg>Stel iets voor</button>
         <p id="reasons" class="muted" aria-live="polite"></p>
       </div>
       <div id="picker"></div>
       <label>Naam <input name="name" maxlength="60" required autocomplete="off"></label>
       <p id="outfit-error" class="form-error" role="alert" hidden></p>
-      <div class="actions">
+      <div class="actions bottom">
         <button type="submit" class="primary">Opslaan</button>
         <button id="outfit-cancel" type="button">Annuleren</button>
         <button id="outfit-delete" type="button" class="danger">Verwijderen</button>

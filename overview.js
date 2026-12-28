@@ -47,9 +47,26 @@ const outfitWear = wearControl(byId("outfit-wear"), () => pieces, () => "Telt me
 function renderOverview() {
   const sorted = items.filter((item) => item.kind);
   const total = sorted.reduce((sum, item) => sum + wornDates(item).length, 0);
-  byId("worn-total").textContent = total;
+  countTo(byId("worn-total"), total);
   byId("worn-text").textContent = `keer een kledingstuk gedragen, ${sorted.filter(lastWorn).length} van de ${sorted.length} stukken`;
   byId("worn-empty").hidden = total > 0;
+
+  const colors = COLORS.map((color) => [color, items.filter((item) => item.color === color).length])
+    .filter(([, count]) => count)
+    .sort((a, b) => b[1] - a[1]);
+  byId("color-counts").parentElement.hidden = colors.length === 0;
+  byId("color-counts").replaceChildren(...colors.map(([color, count]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "color-count";
+    button.style.setProperty("--swatch", SWATCHES[color]);
+    button.innerHTML = `${capitalize(color)} <b>${count}</b>`;
+    button.addEventListener("click", () => {
+      applyFilter({ kind: null, color, season: "", brand: "" });
+      location.hash = "#kast";
+    });
+    return button;
+  }));
 
   const favorites = mostWorn(sorted);
   byId("favorites-card").hidden = favorites.length === 0;

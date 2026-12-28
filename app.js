@@ -1,6 +1,16 @@
 const byId = (id) => document.getElementById(id);
 const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 
+const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
+const kindIcon = (kind) => icon(kind || "unsorted");
+
+// How the color names look on the page
+const SWATCHES = {
+  zwart: "#17161a", wit: "#ffffff", grijs: "#8d8d92", beige: "#dcc9a6", bruin: "#74492b", blauw: "#2f62b5", groen: "#4b7a46",
+  rood: "#c0322f", roze: "#ee9dbb", paars: "#7b4aa3", oranje: "#ec7a2c", geel: "#f1c93b",
+  "meerdere kleuren": "conic-gradient(#c0322f, #f1c93b, #4b7a46, #2f62b5, #7b4aa3, #c0322f)",
+};
+
 const MAX_SIZE = 1200; // pixels; sharp enough for the screen and a photo stays small
 const filter = { kind: null, color: "", season: "", brand: "" };
 const photoUrls = new Map(); // photo -> its address in memory
@@ -11,6 +21,7 @@ let analyzing = false;
 const TABS = { "#kast": "wardrobe", "#setjes": "outfits", "#overzicht": "overview" };
 function showTab() {
   const current = TABS[location.hash] ?? "wardrobe";
+  byId("tabs").style.setProperty("--tab", Object.values(TABS).indexOf(current)); // the pill slides there
   for (const name of Object.values(TABS)) {
     byId(`tab-${name}`).hidden = name !== current;
     if (name === current) byId(`link-${name}`).setAttribute("aria-current", "page");
@@ -35,9 +46,29 @@ async function attempt(errorElement, message, action) {
   }
 }
 
+let statusTimer;
 function showStatus(text) {
+  const busy = text.endsWith("…");
   byId("status").textContent = text;
   byId("status").hidden = !text;
+  byId("status").classList.toggle("busy", busy);
+  clearTimeout(statusTimer);
+  if (!busy) statusTimer = setTimeout(() => (byId("status").hidden = true), 12_000);
+}
+byId("toasts").addEventListener("click", (event) => (event.target.closest("p").hidden = true));
+
+// A number that counts to its new value
+const counters = new WeakMap();
+function countTo(element, number) {
+  clearInterval(counters.get(element));
+  const start = Number(element.textContent) || 0;
+  if (calm.matches || start === number) return void (element.textContent = number);
+  let step = 0;
+  counters.set(element, setInterval(() => {
+    step += 1;
+    element.textContent = Math.round(start + (number - start) * (1 - (1 - step / 20) ** 3)); // slower near the end
+    if (step === 20) clearInterval(counters.get(element));
+  }, 35));
 }
 
 function photoUrl(item, showOriginal = item.showOriginal) {
@@ -76,7 +107,7 @@ function fillSelect(select, values, emptyText, selected) {
 }
 
 function render() {
-  byId("total").textContent = items.length;
+  countTo(byId("total"), items.length);
   byId("total-text").textContent = countText(items.length);
   byId("sort").hidden = unsorted().length === 0;
   byId("sort").textContent = `${unsorted().length} nog indelen`;
@@ -92,17 +123,20 @@ function render() {
   if (!kinds.includes(filter.kind)) filter.kind = null;
   if (!colors.includes(filter.color)) filter.color = "";
   if (!brands.includes(filter.brand)) filter.brand = "";
+  const seasons = used("season", SEASONS).filter((season) => season !== ALL_YEAR);
+  if (!seasons.includes(filter.season)) filter.season = "";
 
   byId("filters").hidden = items.length === 0;
   byId("kinds").replaceChildren(kindButton("Alles", null), ...kinds.map((kind) => kindButton(kind || "nog indelen", kind)));
-  fillSelect(byId("filter-color"), colors, "Alle kleuren", filter.color);
-  fillSelect(byId("filter-season"), SEASONS.filter((season) => season !== ALL_YEAR), "Alle seizoenen", filter.season);
+  byId("colors").replaceChildren(...colors.map((color) => toggleButton("color", color)));
+  byId("seasons").replaceChildren(...seasons.map((season) => toggleButton("season", season)));
+  byId("filter-brand").hidden = brands.length === 0;
   fillSelect(byId("filter-brand"), brands, "Alle merken", filter.brand);
   byId("brands").replaceChildren(...brands.map((brand) => new Option(brand, brand)));
 
   const shown = items.filter((item) => matches(item, filter));
   // Everything hangs in the wardrobe. A filter gives the plain overview, because that searches faster.
-  const filtered = filter.kind !== null || filter.color || filter.season || filter.brand;
+  const filtered = isFiltered();
   renderCloset(filtered ? [] : shown, items.length === 0);
   byId("grid").replaceChildren(...(filtered ? shown.map(itemCard) : []));
   byId("empty").hidden = shown.length > 0;
@@ -113,17 +147,44 @@ function render() {
   renderOverview();
 }
 
-function kindButton(text, kind) {
-  const count = kind === null ? items.length : items.filter((item) => item.kind === kind).length;
+const isFiltered = () => filter.kind !== null || Boolean(filter.color || filter.season || filter.brand);
+
+function applyFilter(changes) {
+  Object.assign(filter, changes);
+  const focused = document.activeElement?.dataset.filter; // render makes new buttons
+  render();
+  if (focused) document.querySelector(`[data-filter="${focused}"]`)?.focus({ preventScroll: true });
+  arrive(document.querySelectorAll("#grid > li, #closet > section"));
+}
+
+function filterButton(name, pressed, onClick) {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = `${capitalize(text)} ${count}`;
-  button.setAttribute("aria-pressed", filter.kind === kind);
-  button.addEventListener("click", () => {
-    filter.kind = kind;
-    render();
-    arrive(document.querySelectorAll("#grid > li, #closet > section"));
-  });
+  button.dataset.filter = name;
+  button.setAttribute("aria-pressed", pressed);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// "Alles" clears every filter. A second click on a kind, color or season switches it off.
+function kindButton(text, kind) {
+  const count = kind === null ? items.length : items.filter((item) => item.kind === kind).length;
+  const pressed = kind === null ? !isFiltered() : filter.kind === kind;
+  const button = filterButton(`kind ${kind}`, pressed, () =>
+    applyFilter(kind === null ? { kind, color: "", season: "", brand: "" } : { kind: pressed ? null : kind }),
+  );
+  button.innerHTML = `${kind === null ? icon("all") : kindIcon(kind)}${capitalize(text)} <b>${count}</b>`;
+  return button;
+}
+
+function toggleButton(field, value) {
+  const pressed = filter[field] === value;
+  const button = filterButton(`${field} ${value}`, pressed, () => applyFilter({ [field]: pressed ? "" : value }));
+  if (field === "color") {
+    button.className = "swatch";
+    button.style.setProperty("--swatch", SWATCHES[value]);
+    button.title = button.ariaLabel = capitalize(value);
+  } else button.textContent = capitalize(value);
   return button;
 }
 
@@ -137,13 +198,7 @@ function itemCard(item) {
   return card;
 }
 
-for (const field of ["color", "season", "brand"]) {
-  byId(`filter-${field}`).addEventListener("change", (event) => {
-    filter[field] = event.target.value;
-    render();
-    arrive(document.querySelectorAll("#grid > li, #closet > section"));
-  });
-}
+byId("filter-brand").addEventListener("change", (event) => applyFilter({ brand: event.target.value }));
 
 /* Adding photos */
 
@@ -263,17 +318,29 @@ byId("analyze").addEventListener("click", async () => {
 /* Changing one item */
 
 const form = byId("form");
-fillSelect(form.elements.kind, KINDS, "Kies een soort", "");
-fillSelect(form.elements.color, COLORS, "Geen", "");
-fillSelect(form.elements.season, SEASONS, null, ALL_YEAR);
+const radios = (name) => [...form.querySelectorAll(`[name="${name}"]`)];
+
+// Buttons to choose one of, with real radio buttons inside for the keyboard and the form
+function fillChoices(name, values, look) {
+  byId(`choose-${name}`).innerHTML = values
+    .map((value) => `<label class="choice"><input type="radio" name="${name}" value="${value}">${look(value)}</label>`)
+    .join("");
+}
+fillChoices("kind", KINDS, (kind) => `<span>${kindIcon(kind)}${capitalize(kind)}</span>`);
+fillChoices("color", ["", ...COLORS], (color) =>
+  `<span class="swatch" style="--swatch: ${SWATCHES[color] ?? "none"}" title="${capitalize(color || "geen kleur")}"><span class="visually-hidden">${color || "geen kleur"}</span></span>`);
+fillChoices("season", SEASONS, (season) => `<span>${capitalize(season)}</span>`);
+radios("kind")[0].required = true; // one is enough for the whole group
+const choose = (name, value) => radios(name).forEach((radio) => (radio.checked = radio.value === value));
 
 function openItem(item) {
   editing = item;
-  for (const field of ["season", "brand", "note"]) form.elements[field].value = item[field];
+  for (const field of ["brand", "note"]) form.elements[field].value = item[field];
+  choose("season", item.season);
   // An item without a kind has not been checked yet, so there the guess may help
   const { kind, color } = item.kind ? item : { kind: item.guess?.kind ?? "", color: item.guess?.color ?? "" };
-  form.elements.kind.value = kind;
-  form.elements.color.value = color;
+  choose("kind", kind);
+  choose("color", color);
   byId("guessed").hidden = Boolean(item.kind) || !(kind || color);
   form.elements.showOriginal.checked = Boolean(item.showOriginal);
   byId("original").hidden = !item.cutout;
@@ -290,7 +357,7 @@ function openItem(item) {
     byId("dialog").showModal();
     takeOut(item);
   }
-  form.elements.kind.focus();
+  (radios("kind").find((radio) => radio.checked) ?? radios("kind")[0]).focus({ preventScroll: true });
 }
 
 function sortNext() {
@@ -335,7 +402,11 @@ byId("delete").addEventListener("click", () => {
   });
 });
 
-/* Backup: one JSON file with everything in it */
+/* Settings, with the backup: one JSON file with everything in it */
+
+for (const id of ["open-settings", "backup-hint"]) byId(id).addEventListener("click", () => byId("settings").showModal());
+// The messages are on the page, behind this dialog
+for (const id of ["export", "import"]) byId(id).addEventListener("click", () => byId("settings").close());
 
 const toDataUrl = (blob) =>
   new Promise((resolve, reject) => {
