@@ -8,6 +8,7 @@ const THEMES = ["licht", "donker"];
 
 function showTheme() {
   byId("theme").title = byId("theme").ariaLabel = root.dataset.theme === "donker" ? "Licht thema" : "Donker thema";
+  document.querySelector('[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg"); // the bar around the app
 }
 function switchTheme() {
   const { theme } = root.dataset;

@@ -132,10 +132,25 @@ function mostWorn(items) {
   return [];
 }
 
+// Oefening voor Milan: het nummer van het volgende kledingstuk. Na het laatste komt weer het eerste.
+// De nummers beginnen bij 0, dus van 5 stukken heeft het laatste nummer 4. Test met: node --test
+function nextPiece(index, count) {
+  return null;
+}
+
 /* Suggesting an outfit, with fixed rules */
 
 const CALM_COLORS = ["zwart", "wit", "grijs", "beige", "bruin", "blauw"]; // go with everything
 const isLoud = (item) => item.color !== "" && !CALM_COLORS.includes(item.color);
+
+// What the colors of a mixed outfit do together
+function colorHint(pieces) {
+  if (pieces.some((item) => !item.color)) return "Vul bij elk stuk een kleur in, dan zie je hier of het past.";
+  const loud = pieces.filter(isLoud).length;
+  if (loud === 0) return "Rustige kleuren, dat past altijd.";
+  if (loud === 1) return "Eén opvallende kleur, mooi in balans.";
+  return `${loud} opvallende kleuren, dat is gewaagd.`;
+}
 
 // April up to and including September is summer
 function seasonOf(month) {
@@ -233,4 +248,4 @@ function checkBackupItem(item) {
   };
 }
 
-if (typeof module !== "undefined") module.exports = { closetTitle, otherTheme, seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };
+if (typeof module !== "undefined") module.exports = { nextPiece, colorHint, closetTitle, otherTheme, seasonOf, suggestOutfit, explainOutfit, changeWorn, idleDays, sellReason, mostWorn, matches, checkBackupItem, checkBackupOutfit, togglePiece, outfitsWith, countText, pickKind, colorName, garmentColor };

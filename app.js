@@ -145,6 +145,7 @@ function render() {
     : "Je kast is nog leeg. Voeg foto's toe, één foto per kledingstuk.";
   renderOutfits();
   renderOverview();
+  showInstall();
 }
 
 const isFiltered = () => filter.kind !== null || Boolean(filter.color || filter.season || filter.brand);

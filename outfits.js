@@ -36,9 +36,10 @@ function renderOutfits() {
   byId("outfit-total-text").textContent = outfitWord(outfits.length);
   const enough = items.filter((item) => item.kind).length >= 2;
   byId("new-outfit").disabled = !enough;
+  byId("open-mix").disabled = mixClothes().length < 2;
   byId("outfit-empty").hidden = outfits.length > 0;
   byId("outfit-empty").textContent = enough
-    ? "Je hebt nog geen setjes. Klik op Setje maken."
+    ? "Je hebt nog geen setjes. Klik op Mixen en veeg er een bij elkaar."
     : "Voor een setje heb je minstens twee kledingstukken met een soort nodig. Voeg ze toe in je kast.";
   byId("outfit-grid").replaceChildren(...outfits.map(outfitCard));
   if (byId("outfit-dialog").open) renderMaker(); // the photos have new addresses
@@ -57,16 +58,16 @@ function outfitCard(outfit) {
 
 const outfitForm = byId("outfit-form");
 
-function openOutfit(outfit) {
+function openOutfit(outfit, chosen = []) {
   editingOutfit = outfit;
-  pieces = outfit ? findPieces(outfit) : [];
+  pieces = outfit ? findPieces(outfit) : chosen;
   outfitForm.elements.name.value = outfit?.name ?? "";
   byId("outfit-title").textContent = outfit ? "Setje wijzigen" : "Setje maken";
   byId("outfit-delete").hidden = !outfit;
   byId("outfit-error").hidden = true;
   byId("outfit-wear").hidden = !outfit;
   outfitWear.open();
-  byId("suggestion").hidden = Boolean(outfit);
+  byId("suggestion").hidden = Boolean(outfit) || chosen.length > 0;
   byId("reasons").textContent = "";
   renderMaker();
   byId("outfit-dialog").showModal();
